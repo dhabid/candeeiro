@@ -158,6 +158,44 @@ body.chat-active .composer{display:flex;}
 .bubble.big{background:none; padding:0 2px; font-size:44px; line-height:1.1; color:var(--you-accent);}
 .bubble.big.me{color:var(--me-accent);}
 .bubble.big::before{display:none;}
+.bubble{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; cursor:default;}
+.bubble.has-r{margin-top:16px;}
+.rx{position:absolute; top:-14px; display:flex; gap:1px; padding:2px 6px; border-radius:12px; font-size:13px; line-height:1.3;
+  background:var(--bg2); box-shadow:0 1px 3px rgba(0,0,0,.18); border:1px solid var(--hair); color:var(--text);}
+.bubble.me .rx{left:-10px;} .bubble.them .rx{right:-10px;}
+.bubble.big .rx{top:-10px;}
+.edited{font-size:11px; font-weight:500; color:var(--me-accent); margin:2px 10px 0;}
+.edited.me{align-self:flex-end;} .edited.them{align-self:flex-start; color:var(--text2);}
+.bubble.pressed{transform:scale(.96); transition:transform .15s var(--ease);}
+.msgmenu{position:fixed; inset:0; z-index:50; visibility:hidden; pointer-events:none;}
+.msgmenu.open{visibility:visible; pointer-events:auto;}
+.mm-back{position:absolute; inset:0; background:rgba(0,0,0,.28); opacity:0; transition:opacity .2s var(--ease);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
+.msgmenu.open .mm-back{opacity:1;}
+.mm-card{position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom) + 24px); width:min(360px,calc(100% - 32px));
+  transform:translate(-50%,20px); opacity:0; transition:.22s var(--ease); display:flex; flex-direction:column; gap:10px;}
+.msgmenu.open .mm-card{transform:translate(-50%,0); opacity:1;}
+.mm-preview{align-self:center; max-width:100%; padding:9px 14px; border-radius:18px; font-size:16px; line-height:1.3;
+  word-wrap:break-word; color:#fff; background:var(--me-accent);}
+.mm-preview.them{color:var(--recv-text); background:var(--recv);}
+.tapback{display:flex; justify-content:space-around; background:var(--bg2); border-radius:28px; padding:6px;
+  box-shadow:0 8px 30px rgba(0,0,0,.22);}
+.tapback button{-webkit-appearance:none; appearance:none; border:none; background:transparent; font-size:26px; width:44px; height:44px;
+  border-radius:50%; cursor:pointer; transition:transform .12s var(--ease);}
+.tapback button.sel{background:var(--me-accent);}
+.tapback button:active{transform:scale(.85);}
+.mm-actions{background:var(--bg2); border-radius:14px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.22);}
+.mm-actions button{-webkit-appearance:none; appearance:none; display:flex; justify-content:space-between; align-items:center; width:100%;
+  border:none; background:transparent; font-family:inherit; font-size:17px; color:var(--text); padding:13px 16px; cursor:pointer;}
+.mm-actions button + button{border-top:1px solid var(--hair);}
+.mm-actions button.danger{color:#FF3B30;}
+.mm-actions button:active{background:var(--fill);}
+.editbar{display:none; flex-basis:100%; justify-content:space-between; align-items:center; font-size:13px; font-weight:600;
+  color:var(--me-accent); padding:0 4px 6px;}
+.composer.editing .editbar{display:flex;}
+.composer{flex-wrap:wrap;}
+.editbar button{-webkit-appearance:none; appearance:none; border:none; background:transparent; font-family:inherit; font-size:13px;
+  font-weight:600; color:var(--text2); cursor:pointer;}
 .receipt{align-self:flex-end; font-size:11px; color:var(--text2); font-weight:500; margin:3px 8px 0 0;}
 
 /* switches / inputs (settings) */
@@ -177,6 +215,8 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
 .swatches button.sel{box-shadow:0 0 0 2px var(--bg2), 0 0 0 4px var(--text);}
 .swatches button:active{transform:scale(.88);}
 .swatches button:focus-visible{outline:2px solid var(--text); outline-offset:3px;}
+input[type=range]{width:150px; accent-color:var(--me-accent);}
+.bval{min-width:42px; text-align:right; font-variant-numeric:tabular-nums; color:var(--text);}
 .switch{position:relative; width:51px; height:31px; flex:0 0 auto;}
 .switch input{position:absolute; opacity:0; width:0; height:0;}
 .switch .track{position:absolute; inset:0; border-radius:31px; background:rgba(120,120,128,.32); transition:background .2s ease;}
@@ -288,6 +328,7 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
   </section>
 
   <div class="composer" id="composer">
+    <div class="editbar"><span>A editar mensagem</span><button type="button" id="editCancel">Cancelar</button></div>
     <div class="field-wrap">
       <input type="text" id="chatInput" placeholder="Mensagem" enterkeyhint="send" autocomplete="off" aria-label="Mensagem">
       <button class="send-round" id="chatSend" aria-label="Enviar" disabled>
@@ -336,6 +377,8 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
           <span class="label">Luz</span>
           <div class="row"><span class="lbl">Luz ligada</span>
             <label class="switch"><input type="checkbox" name="light_enabled"><span class="track"></span></label></div>
+          <div class="row"><span class="lbl">Brilho</span>
+            <span class="times"><input type="range" name="brightness" id="brightness" min="5" max="100" step="5" value="60" aria-label="Brilho"><span class="bval" id="brightVal">60%</span></span></div>
           <div class="row"><span class="lbl">Cor</span><input type="color" name="light_color" value="#ff2d55"></div>
           <div class="row"><span class="lbl">Desligar à noite</span>
             <label class="switch"><input type="checkbox" name="light_offnight"><span class="track"></span></label></div>
@@ -361,6 +404,14 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
   </div>
 </div>
 
+<div class="msgmenu" id="msgmenu" aria-hidden="true">
+  <div class="mm-back" id="mmBack"></div>
+  <div class="mm-card" role="dialog" aria-label="Ações da mensagem">
+    <div class="tapback" id="tapback"></div>
+    <div class="mm-preview" id="mmPreview"></div>
+    <div class="mm-actions" id="mmActions"></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -427,11 +478,54 @@ function renderChat(){var c=$('chat');if(!c)return;var all=MSGS.concat(PENDING);
     var newTime=!p||(m.t-p.t)>900;if(newTime)html+='<div class="ts">'+dayLabel(m.t)+'</div>';
     var sameAsPrev=p&&!newTime&&p.who===m.who&&(m.t-p.t)<=60;
     var nextJoins=n&&n.who===m.who&&(n.t-m.t)<=60&&(n.t-m.t)<=900;
-    var big=isHeart(m.txt);
-    var cls='bubble '+(m.who==='me'?'me':'them')+(sameAsPrev?'':' gap')+(nextJoins?'':' tail')+(big?' big':'');
-    html+='<div class="'+cls+'">'+(big?'♥':esc(m.txt))+'</div>';
+    var big=isHeart(m.txt),r=m.r||{},rx='';
+    if(r.me)rx+=esc(r.me);if(r.them)rx+=esc(r.them);
+    var cls='bubble '+(m.who==='me'?'me':'them')+(sameAsPrev?'':' gap')+(nextJoins?'':' tail')+(big?' big':'')+(rx?' has-r':'');
+    html+='<div class="'+cls+'"'+(m.id&&!m.pending?' data-id="'+esc(m.id)+'"':'')+'>'+(big?'♥':esc(m.txt))+(rx?'<span class="rx">'+rx+'</span>':'')+'</div>';
+    if(m.ed)html+='<div class="edited '+(m.who==='me'?'me':'them')+'">Editada</div>';
     if(i===lastMe)html+='<div class="receipt">'+(m.pending?'A enviar…':'Entregue')+'</div>';}
   c.innerHTML=html;c.scrollTop=c.scrollHeight;}
+var TAPBACKS=['❤️','👍','👎','😂','‼️','❓'];
+var menuMsg=null, editingId=null;
+function msgById(id){for(var i=0;i<MSGS.length;i++)if(MSGS[i].id===id)return MSGS[i];return null;}
+function openMenu(id){var m=msgById(id);if(!m)return;menuMsg=m;
+  var mine=(m.r||{}).me||'';
+  $('tapback').innerHTML=TAPBACKS.map(function(e){return '<button type="button" data-e="'+e+'"'+(e===mine?' class="sel"':'')+' aria-label="Reagir '+e+'">'+e+'</button>';}).join('');
+  var pv=$('mmPreview');pv.className='mm-preview'+(m.who==='me'?'':' them');pv.textContent=isHeart(m.txt)?'♥':m.txt;
+  showActions(m.who==='me'?'main':'none');
+  $('msgmenu').classList.add('open');$('msgmenu').setAttribute('aria-hidden','false');}
+function showActions(mode){var a=$('mmActions');
+  if(mode==='main')a.innerHTML='<button type="button" data-act="edit">Editar<span>✎</span></button><button type="button" data-act="ask" class="danger">Apagar<span>🗑</span></button>';
+  else if(mode==='confirm')a.innerHTML='<button type="button" data-act="del" class="danger">Apagar para ambos</button><button type="button" data-act="close">Cancelar</button>';
+  else a.innerHTML='';
+  a.style.display=a.innerHTML?'block':'none';}
+function closeMenu(){$('msgmenu').classList.remove('open');$('msgmenu').setAttribute('aria-hidden','true');menuMsg=null;}
+function cmd(obj){if(!connected){toast('Sem ligação');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});return true;}
+$('tapback').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||!menuMsg)return;
+  var m=menuMsg,e=b.getAttribute('data-e'),cur=(m.r||{}).me||'',next=(e===cur)?'':e;
+  if(cmd({react:{id:m.id,e:next}})){m.r=m.r||{};if(next)m.r.me=next;else delete m.r.me;renderChat();}closeMenu();});
+$('mmActions').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||!menuMsg)return;var act=b.getAttribute('data-act'),m=menuMsg;
+  if(act==='edit'){closeMenu();startEdit(m);}
+  else if(act==='ask'){showActions('confirm');}
+  else if(act==='del'){if(cmd({del:{id:m.id}})){MSGS=MSGS.filter(function(x){return x.id!==m.id;});renderChat();}closeMenu();}
+  else closeMenu();});
+$('mmBack').addEventListener('click',closeMenu);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('msgmenu').classList.contains('open'))closeMenu();else if(editingId)stopEdit();}});
+function startEdit(m){editingId=m.id;$('composer').classList.add('editing');var inp=$('chatInput');inp.value=isHeart(m.txt)?'':m.txt;syncSendBtn();inp.focus();}
+function stopEdit(){editingId=null;$('composer').classList.remove('editing');$('chatInput').value='';syncSendBtn();}
+$('editCancel').addEventListener('click',stopEdit);
+/* long-press (touch or mouse) and double-tap open the menu */
+(function(){var c=$('chat'),timer=null,startX=0,startY=0,lastTap=0,lastId=null,pressed=null;
+  function idOf(t){var b=t&&t.closest?t.closest('.bubble[data-id]'):null;return b;}
+  function clear(){clearTimeout(timer);timer=null;if(pressed){pressed.classList.remove('pressed');pressed=null;}}
+  c.addEventListener('pointerdown',function(e){var b=idOf(e.target);if(!b)return;startX=e.clientX;startY=e.clientY;pressed=b;
+    timer=setTimeout(function(){b.classList.add('pressed');setTimeout(function(){clear();if(navigator.vibrate)navigator.vibrate(10);openMenu(b.getAttribute('data-id'));},120);},380);});
+  c.addEventListener('pointermove',function(e){if(timer&&(Math.abs(e.clientX-startX)>8||Math.abs(e.clientY-startY)>8))clear();});
+  c.addEventListener('pointerup',function(e){var b=idOf(e.target);clear();if(!b)return;var id=b.getAttribute('data-id'),now=Date.now();
+    if(id===lastId&&now-lastTap<320){lastTap=0;openMenu(id);}else{lastTap=now;lastId=id;}});
+  c.addEventListener('pointercancel',clear);
+  c.addEventListener('contextmenu',function(e){var b=idOf(e.target);if(b){e.preventDefault();clear();openMenu(b.getAttribute('data-id'));}});})();
+
 function applyChat(d){var st=d.stats||{};$('stBeats').textContent=st.beats||0;$('stStreak').textContent=st.streak||0;$('stLongest').textContent=st.longest||0;
   MSGS=d.msgs||[];
   /* drop optimistic bubbles the lamp has now confirmed */
@@ -458,7 +552,9 @@ function appendMine(t){PENDING.push({t:Date.now()/1000,who:'me',txt:t,pending:tr
 function sendMsg(t){var nowt=Date.now();if(nowt-_lastSend<800)return false;_lastSend=nowt;if(!connected){toast('Sem ligação');return false;}client.publish(base()+'/cmd',JSON.stringify({send:t}),{qos:1});appendMine(t);return true;}
 $('sendbtn').addEventListener('click',function(){var b=$('sendbtn');b.classList.add('sent');setTimeout(function(){b.classList.remove('sent');},500);if(sendMsg($('msg').value.trim()))$('msg').value='';});
 function syncSendBtn(){$('chatSend').disabled=!$('chatInput').value.trim();}
-function chatSend(){var t=$('chatInput').value.trim();if(!t)return;if(sendMsg(t)){$('chatInput').value='';syncSendBtn();}}
+function chatSend(){var t=$('chatInput').value.trim();if(!t)return;
+  if(editingId){var m=msgById(editingId);if(m&&cmd({edit:{id:editingId,txt:t}})){m.txt=t;m.ed=1;renderChat();}stopEdit();return;}
+  if(sendMsg(t)){$('chatInput').value='';syncSendBtn();}}
 $('chatInput').addEventListener('input',syncSendBtn);
 $('chatSend').addEventListener('click',chatSend);
 $('chatInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();chatSend();}});
@@ -468,12 +564,15 @@ function fillSettings(S){function chk(n,v){var e=document.querySelector('[name='
   chk('light_enabled',S.light_enabled);chk('light_offnight',S.light_offnight);chk('sleep_enabled',S.sleep_enabled);
   val('light_start',S.light_start);val('light_end',S.light_end);val('sleep_start',S.sleep_start);val('sleep_end',S.sleep_end);
   val('light_color',S.light_color);val('pulse_color',S.pulse_color);
+  if(S.brightness!=null){val('brightness',S.brightness);$('brightVal').textContent=S.brightness+'%';}
   var tzs=$('tz');if(tzs&&!tzs.options.length){var oa=document.createElement('option');oa.value='auto';oa.textContent='Automático (Portugal)';if(S.tz_auto)oa.selected=true;tzs.appendChild(oa);for(var o=-12;o<=14;o++){var op=document.createElement('option');op.value=o;op.textContent='UTC'+(o>=0?'+':'')+o;if(!S.tz_auto&&o===S.tz)op.selected=true;tzs.appendChild(op);}}
   if(S.accent){var ai=$('accentInput');if(ai)ai.value=S.accent;applyAccent(S.accent);}}
-function collectSettings(){var g=function(n){return document.querySelector('[name='+n+']');};return {tz:g('tz').value,sleep_enabled:g('sleep_enabled').checked,light_enabled:g('light_enabled').checked,light_offnight:g('light_offnight').checked,sleep_start:g('sleep_start').value,sleep_end:g('sleep_end').value,light_start:g('light_start').value,light_end:g('light_end').value,light_color:g('light_color').value,pulse_color:g('pulse_color').value,accent:$('accentInput').value};}
+function collectSettings(){var g=function(n){return document.querySelector('[name='+n+']');};return {tz:g('tz').value,sleep_enabled:g('sleep_enabled').checked,light_enabled:g('light_enabled').checked,light_offnight:g('light_offnight').checked,sleep_start:g('sleep_start').value,sleep_end:g('sleep_end').value,light_start:g('light_start').value,light_end:g('light_end').value,light_color:g('light_color').value,pulse_color:g('pulse_color').value,brightness:parseInt(g('brightness').value,10),accent:$('accentInput').value};}
 var _st;function pushSettings(){cfg.accent=$('accentInput').value;save();if(!connected)return;clearTimeout(_st);_st=setTimeout(function(){client.publish(base()+'/cmd',JSON.stringify({settings:collectSettings()}),{qos:1});},250);}
 (function(){var els=document.querySelectorAll('#setform input,#setform select');for(var i=0;i<els.length;i++){els[i].addEventListener('input',pushSettings);els[i].addEventListener('change',pushSettings);}})();
 (function(){var sw=$('swatches');if(sw){APPLE.forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-c',c);b.style.background=c;b.addEventListener('click',function(){$('accentInput').value=c;applyAccent(c);pushSettings();});sw.appendChild(b);});}var inp=$('accentInput');if(inp){inp.addEventListener('input',function(){applyAccent(inp.value);});inp.addEventListener('change',function(){applyAccent(inp.value);});}})();
+
+$('brightness').addEventListener('input',function(){$('brightVal').textContent=$('brightness').value+'%';});
 
 /* sheet */
 $('gear').addEventListener('click',function(){$('sheet').classList.add('open');});
