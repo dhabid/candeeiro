@@ -177,6 +177,8 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
 .swatches button.sel{box-shadow:0 0 0 2px var(--bg2), 0 0 0 4px var(--text);}
 .swatches button:active{transform:scale(.88);}
 .swatches button:focus-visible{outline:2px solid var(--text); outline-offset:3px;}
+input[type=range]{width:150px; accent-color:var(--me-accent);}
+.bval{min-width:42px; text-align:right; font-variant-numeric:tabular-nums; color:var(--text);}
 .switch{position:relative; width:51px; height:31px; flex:0 0 auto;}
 .switch input{position:absolute; opacity:0; width:0; height:0;}
 .switch .track{position:absolute; inset:0; border-radius:31px; background:rgba(120,120,128,.32); transition:background .2s ease;}
@@ -336,6 +338,8 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
           <span class="label">Luz</span>
           <div class="row"><span class="lbl">Luz ligada</span>
             <label class="switch"><input type="checkbox" name="light_enabled"><span class="track"></span></label></div>
+          <div class="row"><span class="lbl">Brilho</span>
+            <span class="times"><input type="range" name="brightness" id="brightness" min="5" max="100" step="5" value="60" aria-label="Brilho"><span class="bval" id="brightVal">60%</span></span></div>
           <div class="row"><span class="lbl">Cor</span><input type="color" name="light_color" value="#ff2d55"></div>
           <div class="row"><span class="lbl">Desligar à noite</span>
             <label class="switch"><input type="checkbox" name="light_offnight"><span class="track"></span></label></div>
@@ -468,12 +472,15 @@ function fillSettings(S){function chk(n,v){var e=document.querySelector('[name='
   chk('light_enabled',S.light_enabled);chk('light_offnight',S.light_offnight);chk('sleep_enabled',S.sleep_enabled);
   val('light_start',S.light_start);val('light_end',S.light_end);val('sleep_start',S.sleep_start);val('sleep_end',S.sleep_end);
   val('light_color',S.light_color);val('pulse_color',S.pulse_color);
+  if(S.brightness!=null){val('brightness',S.brightness);$('brightVal').textContent=S.brightness+'%';}
   var tzs=$('tz');if(tzs&&!tzs.options.length){var oa=document.createElement('option');oa.value='auto';oa.textContent='Automático (Portugal)';if(S.tz_auto)oa.selected=true;tzs.appendChild(oa);for(var o=-12;o<=14;o++){var op=document.createElement('option');op.value=o;op.textContent='UTC'+(o>=0?'+':'')+o;if(!S.tz_auto&&o===S.tz)op.selected=true;tzs.appendChild(op);}}
   if(S.accent){var ai=$('accentInput');if(ai)ai.value=S.accent;applyAccent(S.accent);}}
-function collectSettings(){var g=function(n){return document.querySelector('[name='+n+']');};return {tz:g('tz').value,sleep_enabled:g('sleep_enabled').checked,light_enabled:g('light_enabled').checked,light_offnight:g('light_offnight').checked,sleep_start:g('sleep_start').value,sleep_end:g('sleep_end').value,light_start:g('light_start').value,light_end:g('light_end').value,light_color:g('light_color').value,pulse_color:g('pulse_color').value,accent:$('accentInput').value};}
+function collectSettings(){var g=function(n){return document.querySelector('[name='+n+']');};return {tz:g('tz').value,sleep_enabled:g('sleep_enabled').checked,light_enabled:g('light_enabled').checked,light_offnight:g('light_offnight').checked,sleep_start:g('sleep_start').value,sleep_end:g('sleep_end').value,light_start:g('light_start').value,light_end:g('light_end').value,light_color:g('light_color').value,pulse_color:g('pulse_color').value,brightness:parseInt(g('brightness').value,10),accent:$('accentInput').value};}
 var _st;function pushSettings(){cfg.accent=$('accentInput').value;save();if(!connected)return;clearTimeout(_st);_st=setTimeout(function(){client.publish(base()+'/cmd',JSON.stringify({settings:collectSettings()}),{qos:1});},250);}
 (function(){var els=document.querySelectorAll('#setform input,#setform select');for(var i=0;i<els.length;i++){els[i].addEventListener('input',pushSettings);els[i].addEventListener('change',pushSettings);}})();
 (function(){var sw=$('swatches');if(sw){APPLE.forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-c',c);b.style.background=c;b.addEventListener('click',function(){$('accentInput').value=c;applyAccent(c);pushSettings();});sw.appendChild(b);});}var inp=$('accentInput');if(inp){inp.addEventListener('input',function(){applyAccent(inp.value);});inp.addEventListener('change',function(){applyAccent(inp.value);});}})();
+
+$('brightness').addEventListener('input',function(){$('brightVal').textContent=$('brightness').value+'%';});
 
 /* sheet */
 $('gear').addEventListener('click',function(){$('sheet').classList.add('open');});
