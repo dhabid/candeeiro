@@ -7,9 +7,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-title" content=" ">
-<title>Candeeiro do Coração</title>
+<title>Candeeiro</title>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-<style>:root{--me1:#FF2D55;--me2:#e0274a;--me-accent:#FF2D55;--you1:#2BB7E0;--you2:#25a1c5;--you-accent:#2BB7E0;}</style>
+<style>:root{--me1:#007AFF;--me2:#0062cc;--me-accent:#007AFF;--you1:#FF2D55;--you2:#e0274a;--you-accent:#FF2D55;}</style>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html{-webkit-text-size-adjust:100%;}
@@ -19,6 +19,7 @@ html{-webkit-text-size-adjust:100%;}
   --border:rgba(0,0,0,0.06); --hair:rgba(0,0,0,0.08);
   --fill:rgba(118,118,128,0.12); --shadow:0 8px 30px rgba(0,0,0,0.08);
   --bar:rgba(249,249,251,0.82); --ease:cubic-bezier(.25,.1,.25,1);
+  --recv:#E9E9EB; --recv-text:#000;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -27,6 +28,7 @@ html{-webkit-text-size-adjust:100%;}
     --border:rgba(255,255,255,0.10); --hair:rgba(255,255,255,0.10);
     --fill:rgba(118,118,128,0.24); --shadow:0 8px 30px rgba(0,0,0,0.55);
     --bar:rgba(22,22,24,0.80);
+    --recv:#262629; --recv-text:#FFF;
   }
 }
 body{
@@ -74,8 +76,7 @@ textarea::placeholder{color:var(--text2);}
 
 .btn{-webkit-appearance:none; appearance:none; width:100%; margin-top:8px; padding:16px;
   border:none; border-radius:16px; font-family:inherit; font-size:17px; font-weight:600;
-  color:#fff; cursor:pointer; background:linear-gradient(135deg,var(--me1),var(--me2));
-  box-shadow:0 6px 20px color-mix(in srgb,var(--me-accent) 45%,transparent);
+  color:#fff; cursor:pointer; background:var(--me-accent); box-shadow:none;
   transition:transform .18s var(--ease), filter .18s var(--ease);}
 .btn:active{transform:scale(.96); filter:brightness(.94);}
 .btn.sent{transform:scale(.96); filter:brightness(1.08);}
@@ -123,29 +124,41 @@ textarea::placeholder{color:var(--text2);}
 .stats-card{display:flex; justify-content:space-around; text-align:center;}
 .stat-n{font-size:30px; font-weight:700; letter-spacing:-.02em; color:var(--me-accent);}
 .stat-l{font-size:12px; color:var(--text2); margin-top:2px;}
-.chat{display:flex; flex-direction:column; gap:3px; padding:2px 2px 20px;
+.chat{display:flex; flex-direction:column; padding:2px 6px 20px;
   max-height:56vh; overflow-y:auto; -webkit-overflow-scrolling:touch;}
 .composer{position:fixed; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + 64px); z-index:25;
-  display:none; gap:10px; align-items:center; padding:8px 16px 10px; max-width:440px; margin:0 auto;
+  display:none; gap:8px; align-items:flex-end; padding:8px 12px 10px; max-width:440px; margin:0 auto;
   background:var(--bar); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
   border-top:1px solid var(--hair);}
 body.chat-active .composer{display:flex;}
-.composer input{flex:1; -webkit-appearance:none; appearance:none; font-family:inherit; font-size:16px;
-  color:var(--text); background:var(--fill); border:1px solid var(--border); border-radius:20px; padding:10px 16px; outline:none;}
-.send-round{flex:0 0 auto; width:36px; height:36px; padding:0; border:none; border-radius:50%; cursor:pointer;
-  color:#fff; background:linear-gradient(135deg,var(--me1),var(--me2)); display:flex; align-items:center; justify-content:center;
-  transition:transform .15s var(--ease);}
-.send-round:active{transform:scale(.88);}
-.send-round svg{width:20px; height:20px;}
-.bubble{max-width:78%; padding:9px 14px; border-radius:20px; font-size:16px; line-height:1.35;
-  position:relative; word-wrap:break-word; animation:pop .25s var(--ease);}
+.composer .field-wrap{flex:1; position:relative; display:flex;}
+.composer input{flex:1; -webkit-appearance:none; appearance:none; font-family:inherit; font-size:17px;
+  color:var(--text); background:var(--bg2); border:1px solid var(--hair); border-radius:19px;
+  padding:7px 44px 7px 14px; min-height:36px; outline:none;}
+.composer input::placeholder{color:var(--text2);}
+.send-round{position:absolute; right:3px; bottom:3px; width:30px; height:30px; padding:0; border:none;
+  border-radius:50%; cursor:pointer; color:#fff; background:var(--me-accent); display:flex;
+  align-items:center; justify-content:center; transition:transform .15s var(--ease), opacity .15s;}
+.send-round:disabled{background:var(--text3); cursor:default;}
+.send-round:not(:disabled):active{transform:scale(.88);}
+.send-round svg{width:18px; height:18px;}
+.ts{align-self:center; margin:14px 0 6px; font-size:11px; color:var(--text2); font-weight:500;}
+.ts b{font-weight:600;}
+.bubble{position:relative; max-width:75%; padding:7px 12px; border-radius:18px;
+  font-size:17px; line-height:1.3; letter-spacing:-.01em; word-wrap:break-word; margin-top:2px;
+  animation:pop .25s var(--ease);}
+.bubble.gap{margin-top:8px;}
 @keyframes pop{from{opacity:0; transform:scale(.94);} to{opacity:1; transform:none;}}
-.bubble.me{align-self:flex-end; color:#fff; border-bottom-right-radius:6px;
-  background:linear-gradient(135deg,var(--me1),var(--me2));}
-.bubble.them{align-self:flex-start; color:#fff; border-bottom-left-radius:6px;
-  background:linear-gradient(135deg,var(--you1),var(--you2));}
-.bubble .bt{display:block; font-size:10px; opacity:.72; margin-top:3px; text-align:right;}
-.bubble.them .bt{text-align:left;}
+.bubble.me{align-self:flex-end; color:#fff; background:var(--me-accent); margin-right:4px;}
+.bubble.them{align-self:flex-start; color:var(--recv-text); background:var(--recv); margin-left:4px;}
+.bubble.tail::before{content:""; position:absolute; bottom:0; width:17px; height:18px;
+  clip-path:path('M0 0H7C7 9 10 14.5 17 18C9.5 18.6 4 17 0 14Z');}
+.bubble.tail.me::before{right:-6px; background:var(--me-accent);}
+.bubble.tail.them::before{left:-6px; background:var(--recv); transform:scaleX(-1);}
+.bubble.big{background:none; padding:0 2px; font-size:44px; line-height:1.1; color:var(--you-accent);}
+.bubble.big.me{color:var(--me-accent);}
+.bubble.big::before{display:none;}
+.receipt{align-self:flex-end; font-size:11px; color:var(--text2); font-weight:500; margin:3px 8px 0 0;}
 
 /* switches / inputs (settings) */
 .row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;}
@@ -275,10 +288,12 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
   </section>
 
   <div class="composer" id="composer">
-    <input type="text" id="chatInput" placeholder="Mensagem" enterkeyhint="send" autocomplete="off">
-    <button class="send-round" id="chatSend" aria-label="Enviar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
-    </button>
+    <div class="field-wrap">
+      <input type="text" id="chatInput" placeholder="Mensagem" enterkeyhint="send" autocomplete="off" aria-label="Mensagem">
+      <button class="send-round" id="chatSend" aria-label="Enviar" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      </button>
+    </div>
   </div>
 
   <nav class="tabbar">
@@ -314,7 +329,7 @@ input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
         <div class="card">
           <span class="label">Aspeto</span>
           <div class="row"><span class="lbl">Cor de destaque</span>
-            <input type="color" name="accent" id="accentInput" value="#FF2D55"></div>
+            <input type="color" name="accent" id="accentInput" value="#007AFF"></div>
           <div class="swatches" id="swatches"></div>
         </div>
         <div class="card">
@@ -353,10 +368,10 @@ var $=function(id){return document.getElementById(id);};
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function each(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),fn);}
 var KEY='candeeiro_cfg';
-var IDS={a:{me:'David',you:'Ines',meA:'#FF2D55',youA:'#2BB7E0'},
-         b:{me:'Ines', you:'David',meA:'#2BB7E0',youA:'#FF2D55'}};
+var IDS={a:{me:'David',you:'Ines',meA:'#007AFF',youA:'#FF2D55'},
+         b:{me:'Ines', you:'David',meA:'#007AFF',youA:'#FF2D55'}};
 var cfg=load(), client=null, connected=false;
-var CFG={me:'',you:'',meA:'#FF2D55',youA:'#2BB7E0'};
+var CFG={me:'',you:'',meA:'#007AFF',youA:'#FF2D55'};
 var HIST={week:null,month:null}, curRange='week', settingsFilled=false;
 
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}}
@@ -366,7 +381,7 @@ function toast(t){var el=$('toast');if(!el)return;el.textContent=t;el.classList.
 
 /* accent */
 function shade(hex,f){var n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;function s(x){x=Math.round(x*f);return x<0?0:(x>255?255:x);}return '#'+((1<<24)+(s(r)<<16)+(s(g)<<8)+s(b)).toString(16).slice(1);}
-var APPLE=['#FF2D55','#FF3B30','#FF9500','#FFCC00','#34C759','#30B0C7','#0A84FF','#5856D6','#AF52DE'];
+var APPLE=['#007AFF','#FF2D55','#FF3B30','#FF9500','#FFCC00','#34C759','#30B0C7','#5856D6','#AF52DE'];
 function markSwatch(hex){each('#swatches button',function(b){b.classList.toggle('sel',b.getAttribute('data-c').toLowerCase()===hex.toLowerCase());});}
 function applyAccent(hex){var st=document.documentElement.style;st.setProperty('--me1',hex);st.setProperty('--me2',shade(hex,0.88));st.setProperty('--me-accent',hex);CFG.meA=hex;markSwatch(hex);if($('tab-climate').classList.contains('active'))drawChart(HIST[curRange]);}
 function applyYou(hex){var st=document.documentElement.style;st.setProperty('--you1',hex);st.setProperty('--you2',shade(hex,0.88));st.setProperty('--you-accent',hex);CFG.youA=hex;}
@@ -398,9 +413,30 @@ function applyState(s){
   if(s.settings&&!settingsFilled){fillSettings(s.settings);settingsFilled=true;}
 }
 
-/* chat */
-function fmt(t){var d=new Date(t*1000),h=d.getHours(),m=d.getMinutes();return (h<10?'0':'')+h+':'+(m<10?'0':'')+m;}
-function applyChat(d){var st=d.stats||{};$('stBeats').textContent=st.beats||0;$('stStreak').textContent=st.streak||0;$('stLongest').textContent=st.longest||0;var c=$('chat'),msgs=d.msgs||[];if(!msgs.length){c.innerHTML='<div class="empty">Ainda sem mensagens.<br>Envia um coração ♥</div>';return;}var html='';for(var i=0;i<msgs.length;i++){var m=msgs[i];html+='<div class="bubble '+(m.who==='me'?'me':'them')+'">'+(m.txt?esc(m.txt):'♥')+'<span class="bt">'+fmt(m.t)+'</span></div>';}c.innerHTML=html;c.scrollTop=c.scrollHeight;}
+/* chat (iMessage style) */
+var MSGS=[], PENDING=[];
+var DIAS=['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'];
+function hhmm(d){return (d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();}
+function dayLabel(t){var d=new Date(t*1000),n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),diff=Math.round((a-b)/86400000);
+  var day=diff===0?'Hoje':(diff===1?'Ontem':(diff<7?DIAS[d.getDay()]:(d.getDate()+'/'+(d.getMonth()+1))));return '<b>'+day+'</b> '+hhmm(d);}
+function isHeart(txt){var t=(txt||'').trim();return !t||/^(♥|❤️?|❤︎|<3)+$/.test(t);}
+function renderChat(){var c=$('chat');if(!c)return;var all=MSGS.concat(PENDING);
+  if(!all.length){c.innerHTML='<div class="empty">Ainda sem mensagens.</div>';return;}
+  var html='',lastMe=-1;for(var j=0;j<all.length;j++)if(all[j].who==='me')lastMe=j;
+  for(var i=0;i<all.length;i++){var m=all[i],p=all[i-1],n=all[i+1];
+    var newTime=!p||(m.t-p.t)>900;if(newTime)html+='<div class="ts">'+dayLabel(m.t)+'</div>';
+    var sameAsPrev=p&&!newTime&&p.who===m.who&&(m.t-p.t)<=60;
+    var nextJoins=n&&n.who===m.who&&(n.t-m.t)<=60&&(n.t-m.t)<=900;
+    var big=isHeart(m.txt);
+    var cls='bubble '+(m.who==='me'?'me':'them')+(sameAsPrev?'':' gap')+(nextJoins?'':' tail')+(big?' big':'');
+    html+='<div class="'+cls+'">'+(big?'♥':esc(m.txt))+'</div>';
+    if(i===lastMe)html+='<div class="receipt">'+(m.pending?'A enviar…':'Entregue')+'</div>';}
+  c.innerHTML=html;c.scrollTop=c.scrollHeight;}
+function applyChat(d){var st=d.stats||{};$('stBeats').textContent=st.beats||0;$('stStreak').textContent=st.streak||0;$('stLongest').textContent=st.longest||0;
+  MSGS=d.msgs||[];
+  /* drop optimistic bubbles the lamp has now confirmed */
+  PENDING=PENDING.filter(function(q){for(var k=MSGS.length-1;k>=0;k--){var m=MSGS[k];if(m.who==='me'&&m.txt===q.txt&&Math.abs(m.t-q.t)<120)return false;}return Date.now()/1000-q.t<120;});
+  renderChat();}
 
 /* chart */
 each('#rangeSeg button',function(b){b.addEventListener('click',function(){curRange=b.getAttribute('data-range');each('#rangeSeg button',function(x){x.classList.toggle('active',x===b);});drawChart(HIST[curRange]);});});
@@ -418,10 +454,12 @@ function drawChart(d){var el=$('chart');if(!el)return;d=d||{};var t=d.t||[],tp=d
 
 /* send */
 var _lastSend=0;
-function appendMine(t){var c=$('chat');if(!c)return;var em=c.querySelector('.empty');if(em)c.innerHTML='';var d=new Date(),hh=(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();c.insertAdjacentHTML('beforeend','<div class="bubble me">'+(t?esc(t):'♥')+'<span class="bt">'+hh+'</span></div>');c.scrollTop=c.scrollHeight;}
+function appendMine(t){PENDING.push({t:Date.now()/1000,who:'me',txt:t,pending:true});renderChat();}
 function sendMsg(t){var nowt=Date.now();if(nowt-_lastSend<800)return false;_lastSend=nowt;if(!connected){toast('Sem ligação');return false;}client.publish(base()+'/cmd',JSON.stringify({send:t}),{qos:1});appendMine(t);return true;}
 $('sendbtn').addEventListener('click',function(){var b=$('sendbtn');b.classList.add('sent');setTimeout(function(){b.classList.remove('sent');},500);if(sendMsg($('msg').value.trim()))$('msg').value='';});
-function chatSend(){var t=$('chatInput').value.trim();if(!t)return;if(sendMsg(t))$('chatInput').value='';}
+function syncSendBtn(){$('chatSend').disabled=!$('chatInput').value.trim();}
+function chatSend(){var t=$('chatInput').value.trim();if(!t)return;if(sendMsg(t)){$('chatInput').value='';syncSendBtn();}}
+$('chatInput').addEventListener('input',syncSendBtn);
 $('chatSend').addEventListener('click',chatSend);
 $('chatInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();chatSend();}});
 
