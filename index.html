@@ -184,7 +184,7 @@ body.chat-active .composer{display:flex;}
   border-radius:50%; cursor:pointer; transition:transform .12s var(--ease);}
 .tapback button.sel{background:var(--me-accent);}
 .tapback button:active{transform:scale(.85);}
-.mm-actions{background:var(--bg2); border-radius:14px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.22);}
+.mm-actions{align-self:center; width:220px; max-width:100%; background:var(--bg2); border-radius:14px; overflow:hidden; box-shadow:0 8px 30px rgba(0,0,0,.22);}
 .mm-actions button{-webkit-appearance:none; appearance:none; display:flex; justify-content:space-between; align-items:center; width:100%;
   border:none; background:transparent; font-family:inherit; font-size:17px; color:var(--text); padding:13px 16px; cursor:pointer;}
 .mm-actions button + button{border-top:1px solid var(--hair);}
@@ -495,7 +495,7 @@ function openMenu(id){var m=msgById(id);if(!m)return;menuMsg=m;
   showActions(m.who==='me'?'main':'none');
   $('msgmenu').classList.add('open');$('msgmenu').setAttribute('aria-hidden','false');}
 function showActions(mode){var a=$('mmActions');
-  if(mode==='main')a.innerHTML='<button type="button" data-act="edit">Editar<span>✎</span></button><button type="button" data-act="ask" class="danger">Apagar<span>🗑</span></button>';
+  if(mode==='main')a.innerHTML='<button type="button" data-act="edit">Editar</button><button type="button" data-act="ask" class="danger">Apagar</button>';
   else if(mode==='confirm')a.innerHTML='<button type="button" data-act="del" class="danger">Apagar para ambos</button><button type="button" data-act="close">Cancelar</button>';
   else a.innerHTML='';
   a.style.display=a.innerHTML?'block':'none';}
