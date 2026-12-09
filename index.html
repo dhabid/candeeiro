@@ -209,6 +209,14 @@ input[type=color]{-webkit-appearance:none; appearance:none; width:46px; height:3
   cursor:pointer; border:1px solid var(--border); border-radius:9px; background:transparent;}
 input[type=color]::-webkit-color-swatch-wrapper{padding:3px;}
 input[type=color]::-webkit-color-swatch{border:none; border-radius:6px;}
+.presets{display:grid; grid-template-columns:repeat(4,1fr); gap:12px 4px; padding:8px 0 10px;}
+.presets button{-webkit-appearance:none; appearance:none; border:none; background:transparent; padding:0; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:6px; font-family:inherit; font-size:12px; color:var(--text2);}
+.presets i{display:block; width:36px; height:36px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+  transition:transform .12s var(--ease);}
+.presets button:active i{transform:scale(.88);}
+.presets button.sel{color:var(--text); font-weight:600;}
+.presets button.sel i{box-shadow:0 0 0 2px var(--bg2), 0 0 0 4px var(--text);}
 .swatches{display:flex; flex-wrap:wrap; gap:12px; margin-top:6px;}
 .swatches button{-webkit-appearance:none; appearance:none; width:30px; height:30px; padding:0;
   border:none; border-radius:50%; cursor:pointer; transition:transform .15s var(--ease);}
@@ -380,6 +388,7 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
           <div class="row"><span class="lbl">Brilho</span>
             <span class="times"><input type="range" name="brightness" id="brightness" min="5" max="100" step="5" value="60" aria-label="Brilho"><span class="bval" id="brightVal">60%</span></span></div>
           <div class="row"><span class="lbl">Cor</span><input type="color" name="light_color" value="#ff2d55"></div>
+          <div class="presets" id="lightPresets"></div>
           <div class="row"><span class="lbl">Desligar à noite</span>
             <label class="switch"><input type="checkbox" name="light_offnight"><span class="track"></span></label></div>
           <div class="row"><span class="lbl">Horário</span>
@@ -563,7 +572,7 @@ $('chatInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.prev
 function fillSettings(S){function chk(n,v){var e=document.querySelector('[name='+n+']');if(e)e.checked=!!v;}function val(n,v){var e=document.querySelector('[name='+n+']');if(e&&v!=null)e.value=v;}
   chk('light_enabled',S.light_enabled);chk('light_offnight',S.light_offnight);chk('sleep_enabled',S.sleep_enabled);
   val('light_start',S.light_start);val('light_end',S.light_end);val('sleep_start',S.sleep_start);val('sleep_end',S.sleep_end);
-  val('light_color',S.light_color);val('pulse_color',S.pulse_color);
+  val('light_color',S.light_color);val('pulse_color',S.pulse_color);markPreset();
   if(S.brightness!=null){val('brightness',S.brightness);$('brightVal').textContent=S.brightness+'%';}
   var tzs=$('tz');if(tzs&&!tzs.options.length){var oa=document.createElement('option');oa.value='auto';oa.textContent='Automático (Portugal)';if(S.tz_auto)oa.selected=true;tzs.appendChild(oa);for(var o=-12;o<=14;o++){var op=document.createElement('option');op.value=o;op.textContent='UTC'+(o>=0?'+':'')+o;if(!S.tz_auto&&o===S.tz)op.selected=true;tzs.appendChild(op);}}
   if(S.accent){var ai=$('accentInput');if(ai)ai.value=S.accent;applyAccent(S.accent);}}
@@ -572,6 +581,17 @@ var _st;function pushSettings(){cfg.accent=$('accentInput').value;save();if(!con
 (function(){var els=document.querySelectorAll('#setform input,#setform select');for(var i=0;i<els.length;i++){els[i].addEventListener('input',pushSettings);els[i].addEventListener('change',pushSettings);}})();
 (function(){var sw=$('swatches');if(sw){APPLE.forEach(function(c){var b=document.createElement('button');b.type='button';b.setAttribute('data-c',c);b.style.background=c;b.addEventListener('click',function(){$('accentInput').value=c;applyAccent(c);pushSettings();});sw.appendChild(b);});}var inp=$('accentInput');if(inp){inp.addEventListener('input',function(){applyAccent(inp.value);});inp.addEventListener('change',function(){applyAccent(inp.value);});}})();
 
+/* ready-made light colours; "Dormir" also dims the lamp */
+var LIGHT_PRESETS=[{n:'Dormir',c:'#ff6a1a',b:20},{n:'Vela',c:'#ff8c2e'},{n:'Quente',c:'#ffa957'},{n:'Branca',c:'#ffe2c4'},
+  {n:'Pôr do sol',c:'#ff5a36'},{n:'Rosa',c:'#ff8fa8'},{n:'Lavanda',c:'#a88cff'},{n:'Oceano',c:'#2f8cff'}];
+function lightInput(){return document.querySelector('[name=light_color]');}
+function markPreset(){var v=(lightInput().value||'').toLowerCase();each('#lightPresets button',function(b){b.classList.toggle('sel',b.getAttribute('data-c')===v);});}
+(function(){var box=$('lightPresets');LIGHT_PRESETS.forEach(function(p){var b=document.createElement('button');b.type='button';b.setAttribute('data-c',p.c);
+  b.innerHTML='<i style="background:'+p.c+'"></i>'+p.n;
+  b.addEventListener('click',function(){lightInput().value=p.c;
+    if(p.b){$('brightness').value=p.b;$('brightVal').textContent=p.b+'%';}
+    markPreset();pushSettings();});box.appendChild(b);});
+  lightInput().addEventListener('input',markPreset);})();
 $('brightness').addEventListener('input',function(){$('brightVal').textContent=$('brightness').value+'%';});
 
 /* sheet */
