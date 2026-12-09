@@ -81,6 +81,7 @@ textarea::placeholder{color:var(--text2);}
 .btn:active{transform:scale(.96); filter:brightness(.94);}
 .btn.sent{transform:scale(.96); filter:brightness(1.08);}
 .btn.secondary{background:var(--fill); color:var(--me-accent); box-shadow:none;}
+.btn.secondary.danger{color:#FF3B30;}
 
 .partner{background:linear-gradient(135deg,color-mix(in srgb,var(--you1) 14%,var(--card)),var(--card));
   border:1px solid color-mix(in srgb,var(--you-accent) 30%,var(--border));}
@@ -409,6 +410,11 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
           <p class="hint">As alterações aplicam-se de imediato</p>
         </div>
       </form>
+        <div class="card">
+          <span class="label">Candeeiro</span>
+          <button class="btn secondary danger" id="reboot" type="button">Reiniciar candeeiro</button>
+          <p class="note">Usa se o candeeiro deixar de responder. Também podes manter o botão do candeeiro carregado durante 5 segundos.</p>
+        </div>
     </div>
   </div>
 </div>
@@ -509,6 +515,13 @@ function showActions(mode){var a=$('mmActions');
   else a.innerHTML='';
   a.style.display=a.innerHTML?'block':'none';}
 function closeMenu(){$('msgmenu').classList.remove('open');$('msgmenu').setAttribute('aria-hidden','true');menuMsg=null;}
+/* restart the lamp (two taps: the first one asks for confirmation) */
+var _rbArm=0;
+$('reboot').addEventListener('click',function(){var b=this;
+  if(Date.now()-_rbArm>4000){_rbArm=Date.now();b.textContent='Tocar outra vez para reiniciar';
+    setTimeout(function(){if(Date.now()-_rbArm>=4000)b.textContent='Reiniciar candeeiro';},4100);return;}
+  _rbArm=0;b.textContent='Reiniciar candeeiro';
+  if(cmd({reboot:true}))toast('A reiniciar o candeeiro…');});
 function cmd(obj){if(!connected){toast('Sem ligação');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});return true;}
 $('tapback').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b||!menuMsg)return;
   var m=menuMsg,e=b.getAttribute('data-e'),cur=(m.r||{}).me||'',next=(e===cur)?'':e;
