@@ -82,6 +82,7 @@ textarea::placeholder{color:var(--text2);}
 .btn.sent{transform:scale(.96); filter:brightness(1.08);}
 .btn.secondary{background:var(--fill); color:var(--me-accent); box-shadow:none;}
 .btn.secondary.danger{color:#FF3B30;}
+.row .val{color:var(--text2); font-variant-numeric:tabular-nums; text-align:right;}
 
 .partner{background:linear-gradient(135deg,color-mix(in srgb,var(--you1) 14%,var(--card)),var(--card));
   border:1px solid color-mix(in srgb,var(--you-accent) 30%,var(--border));}
@@ -412,6 +413,8 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
       </form>
         <div class="card">
           <span class="label">Candeeiro</span>
+          <div class="row"><span class="lbl">Bateria</span><span class="val" id="infoBatt">—</span></div>
+          <div class="row"><span class="lbl">Placa</span><span class="val" id="infoDev">—</span></div>
           <button class="btn secondary danger" id="reboot" type="button">Reiniciar candeeiro</button>
           <p class="note">Usa se o candeeiro deixar de responder. Também podes manter o botão do candeeiro carregado durante 5 segundos.</p>
         </div>
@@ -467,6 +470,9 @@ function applyState(s){
   if(s.you){each('.you-name',function(e){e.textContent=s.you;});if($('hdrYou'))$('hdrYou').textContent=s.you;}
   if(s.me&&$('hdrMe'))$('hdrMe').textContent=s.me;
   var b=s.batt||{};$('battpct').textContent=(b.pct==null?'--':b.pct)+'%';setBattery(b.pct,b.chg);
+  /* what the lamp reports, to spot an old board still publishing as this lamp */
+  $('infoBatt').textContent=b.v!=null?(b.v.toFixed(2).replace('.',',')+' V · '+b.pct+'%'+(b.chg?' · USB':'')):(b.pct!=null?b.pct+'% (sem tensão)':'sem leitura');
+  $('infoDev').textContent=s.dev||'código antigo';
   var last=s.last||{};$('homeLast').textContent=last.txt?last.txt:(last.t?'♥':'Ainda sem mensagens');
   var p=s.partner||{},he=$('homeEnv');
   if(p.t!=null){he.style.display='inline-flex';he.innerHTML='🌡️ '+Math.round(p.t)+'° · 💧 '+Math.round(p.h)+'%';}else he.style.display='none';
