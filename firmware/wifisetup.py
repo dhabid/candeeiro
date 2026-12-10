@@ -111,7 +111,7 @@ def run(L):
     while True:
         if time.ticks_diff(time.ticks_ms(), start) > TIMEOUT_MS or L.btn.value() == 0:
             L.log("Configuracao WiFi: a tentar outra vez")
-            machine.reset()
+            L.reboot("configuracao WiFi terminou")
         try:
             cl, _ = srv.accept()
         except OSError:
@@ -131,7 +131,7 @@ def run(L):
                     cl.close()
                     L.show_oled("WiFi guardado", ssid, "a reiniciar")
                     time.sleep(2)
-                    machine.reset()
+                    L.reboot("WiFi novo guardado")
             else:
                 if "scan=1" in first:
                     nets = _scan(sta)

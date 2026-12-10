@@ -590,6 +590,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <div class="row"><span class="lbl">Versão instalada</span><span class="val" id="fwVer">—</span></div>
       <div class="row"><span class="lbl">No GitHub</span><span class="val" id="fwRemote">—</span></div>
       <div class="row"><span class="lbl">Estado</span><span class="val" id="fwStatus">—</span></div>
+      <pre class="errs" id="otaLog" hidden></pre>
       <button class="btn secondary" id="otaCheck" type="button">Procurar atualização</button>
       <button class="btn secondary" id="otaInstall" type="button">Instalar atualização</button>
       <p class="note">A app vê no GitHub se há versão nova. Ao instalar, o candeeiro reinicia e descarrega-a logo no arranque, com a memória livre. O anel enche a azul, fica verde no fim e o candeeiro reinicia outra vez com a versão nova. Se piscar a vermelho, não conseguiu e arranca com a versão que tinha (o motivo aparece em Estado). Se a versão nova não arrancar bem, volta sozinho à anterior. Não o desligues durante a atualização (cerca de 1 minuto).</p>
@@ -899,6 +900,7 @@ function applyState(s){if(s.light&&Date.now()-lightEditT>=3000)confLight={on:!!s
   if(OTA.waiting&&d.fw){if(d.fw!==OTA.from){OTA.waiting=false;toast('Atualizado para '+d.fw);}
     else if(Date.now()-OTA.t>240000){OTA.waiting=false;}}
   $('fwStatus').textContent=OTA.waiting?'A instalar… o anel enche a azul e o candeeiro reinicia (cerca de 1 min)':(d.ota||'—');
+  var ol=d.ota_log||[];$('otaLog').hidden=!ol.length;$('otaLog').textContent=ol.join('\n');
   renderRemote();
   $('dWifi').textContent=d.ssid?(d.ssid+(d.rssi!=null?' · '+d.rssi+' dBm'+(d.rssi>-60?' (bom)':(d.rssi>-75?' (razoável)':' (fraco)')):'')):'—';
   $('dIp').textContent=d.ip||'—';$('dUp').textContent=fmtUp(d.up);$('dReset').textContent=d.reset||'—';

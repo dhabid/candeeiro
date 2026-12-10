@@ -1,10 +1,10 @@
 {
- "version": "2026.12.10.6",
+ "version": "2026.12.10.7",
  "files": [
   {
    "p": "lamp.mpy",
-   "sha": "04413863d9d5e22edac58fef9021954c439fc0fc9f4d21e780db154e5ae6b13c",
-   "n": 46377
+   "sha": "7749230a3b3ee47d9f2f4a319bf07cd5da4a47a79b7ebd9780be09bfbc5bdc32",
+   "n": 46847
   },
   {
    "p": "buttons.mpy",
@@ -13,13 +13,13 @@
   },
   {
    "p": "ota.py",
-   "sha": "c690b2f84a615318b4cc8b2c78a794cd1fdc65d792a21048cbf3b704d2260aa9",
-   "n": 11792
+   "sha": "215ab14eff7c6d2ec0de2e3a474850fb98f52cdb1431a20c00dd432dec3e67e3",
+   "n": 13671
   },
   {
    "p": "wifisetup.py",
-   "sha": "25859e53248eb73bc42e14f6bde1880fb6e4f0161fea9fb996d469d77b97e91b",
-   "n": 5911
+   "sha": "02776e9e172e3b0f6e81f1c62c2a44e4a4f0b7050fe58ab92bdcd06b85f30d8d",
+   "n": 5949
   },
   {
    "p": "ssd1306.py",
