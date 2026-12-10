@@ -24,11 +24,21 @@ BASE = "/dhabid/candeeiro/main/firmware/"
 STATE = "ota_state.json"
 LOG = "ota_log.txt"
 MAX_TRIES = 3
+FLAG = "ota.flag"        # "install at the next boot" (holds the version we are leaving)
+LED_PIN = 2              # the ring, for progress while installing at boot
 _status = ""
 
 
 def status():
-    return _status
+    """Latest update news: from this run, else the last line of the log file."""
+    if _status:
+        return _status
+    try:
+        with open(LOG) as f:
+            lines = f.read().strip().split("\n")
+        return lines[-1].split(" ", 1)[1] if lines and " " in lines[-1] else ""
+    except Exception:
+        return ""
 
 
 def _note(msg):
@@ -36,6 +46,14 @@ def _note(msg):
     _status = msg
     print("OTA:", msg)
     try:
+        try:
+            if os.stat(LOG)[6] > 4000:          # keep the log small
+                with open(LOG) as f:
+                    keep = f.read()[-1500:]
+                with open(LOG, "w") as f:
+                    f.write(keep)
+        except OSError:
+            pass
         with open(LOG, "a") as f:
             f.write("%d %s\n" % (time.time(), msg))
     except Exception:
@@ -182,6 +200,7 @@ def update(L, install=False):
                "files": swapped, "removed": removed})
         _note("Instalada %s; a reiniciar" % ver)
         L.show_oled("Atualizado", "versao %s" % ver, "a reiniciar")
+        _leds(1, (0, 40, 0))
         installed = True
     except Exception as e:
         _note("Erro: %s" % e)
@@ -219,8 +238,113 @@ def rollback(st):
     _note("Reposta a versao %s" % st.get("from", "?"))
 
 
+def request_install(version):
+    """Called by the lamp: install at the next boot, when the RAM is still empty."""
+    with open(FLAG, "w") as f:
+        f.write(version)
+    _note("A reiniciar para instalar")
+
+
+def _leds(k, color=(0, 0, 40)):
+    """Progress on the ring: k = 0..1 of the 16 LEDs lit."""
+    try:
+        import neopixel
+        from machine import Pin
+        np = neopixel.NeoPixel(Pin(LED_PIN), 16)
+        n = int(16 * k + 0.5)
+        for i in range(16):
+            np[i] = color if i < n else (0, 0, 0)
+        np.write()
+    except Exception:
+        pass
+
+
+def _wifi(timeout_s=20):
+    """Join a saved network (wifi.json, then config.py) before the lamp exists."""
+    import network
+    w = network.WLAN(network.STA_IF)
+    w.active(True)
+    if w.isconnected():
+        return True
+    nets = []
+    try:
+        with open("wifi.json") as f:
+            nets = [(n["s"], n.get("p", "")) for n in json.load(f) if isinstance(n, dict) and n.get("s")]
+    except Exception:
+        pass
+    try:
+        import config
+        if config.WIFI_SSID and all(s != config.WIFI_SSID for s, _ in nets):
+            nets.append((config.WIFI_SSID, config.WIFI_PASSWORD))
+    except Exception:
+        pass
+    for ssid, pw in nets:
+        try:
+            w.connect(ssid, pw)
+        except Exception:
+            continue
+        for _ in range(timeout_s * 2):
+            if w.isconnected():
+                return True
+            time.sleep_ms(500)
+        try:
+            w.disconnect()
+        except Exception:
+            pass
+    return False
+
+
+class _BootLamp:
+    """The few things update() needs from the lamp, before the lamp is loaded."""
+    mqtt_client = None
+
+    def __init__(self, version):
+        self.FW_VERSION = version
+
+    def wdt_hold(self, ms):
+        pass                    # no watchdog yet at boot
+
+    def show_toast(self, *a):
+        pass
+
+    def log(self, msg):
+        print(msg)
+
+    def show_oled(self, l1="", l2="", l3=""):
+        # "3/10 lamp.mpy" -> progress on the ring
+        try:
+            i, n = l2.split(" ")[0].split("/")
+            _leds(int(i) / int(n))
+        except Exception:
+            pass
+
+
+def _boot_install():
+    try:
+        with open(FLAG) as f:
+            frm = f.read().strip() or "0"
+        os.remove(FLAG)         # first, so a failure can never loop
+    except OSError:
+        return
+    print("OTA: a instalar no arranque (versao atual %s)" % frm)
+    _leds(1 / 16)
+    if not _wifi():
+        _note("Erro: sem WiFi para atualizar")
+        _leds(1, (40, 0, 0))
+        time.sleep_ms(1500)
+        _leds(0)
+        return
+    # "0.0" so whatever is on GitHub is installed even if the version number did not move
+    update(_BootLamp(frm if frm != "0" else "0.0"), install=True)    # resets when it succeeds
+    # still here: either nothing newer on GitHub (green) or it failed (red); the lamp starts as it was
+    _leds(1, (0, 40, 0) if _status.startswith("Atualizado") else (40, 0, 0))
+    time.sleep_ms(1500)
+    _leds(0)
+
+
 def boot_check():
-    """Before the lamp starts: undo an update that keeps failing."""
+    """Before the lamp starts: install a requested update, or undo one that keeps failing."""
+    _boot_install()
     st = _load()
     if not st or not st.get("pending"):
         return
