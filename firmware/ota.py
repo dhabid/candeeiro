@@ -178,8 +178,16 @@ def _get_once(path, sink, hold=None):
 
 
 def _newer(a, b):
-    """True if version string a is newer than b ("2026.12.10" style)."""
-    return a > b
+    """True if version a is newer than b, comparing the numbers ("2026.12.10.10" > "2026.12.10.9")."""
+    def parts(v):
+        out = []
+        for x in str(v).split("."):
+            try:
+                out.append(int(x))
+            except ValueError:
+                out.append(0)
+        return out
+    return parts(a) > parts(b)
 
 
 def update(L, install=False):
