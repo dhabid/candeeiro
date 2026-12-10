@@ -1,10 +1,10 @@
 {
- "version": "2026.12.10.9",
+ "version": "2026.12.11",
  "files": [
   {
    "p": "lamp.mpy",
-   "sha": "91bb1d92a845ffa84a254925ca5cbcfc393606e0c422ac25752b6bdaac9b0e8a",
-   "n": 47825
+   "sha": "bd8855bf530aa85008dd10948a32217dbec262b5bb613bdd2b4e86af58e6591e",
+   "n": 48284
   },
   {
    "p": "buttons.mpy",
@@ -13,8 +13,8 @@
   },
   {
    "p": "ota.py",
-   "sha": "215ab14eff7c6d2ec0de2e3a474850fb98f52cdb1431a20c00dd432dec3e67e3",
-   "n": 13671
+   "sha": "be1c8176bbd311746e0d3db782b598b7bd9bcdcce56a74858c31bf01b8a071b9",
+   "n": 13918
   },
   {
    "p": "wifisetup.py",
@@ -33,8 +33,8 @@
   },
   {
    "p": "umqtt/simple.py",
-   "sha": "6867efd217c688f0edec621f28c8948f0e26c215171989ff2068e80ded982409",
-   "n": 7861
+   "sha": "95424728119fbfe54630a47e193fe035f7883261742a6764c1b4b54b8076aca9",
+   "n": 8632
   },
   {
    "p": "web/style.css",

@@ -64,7 +64,25 @@ class MQTTClient:
             sz >>= 7
         out.append(sz)
         out.extend(remaining)
-        self.sock.write(bytes(out))
+        self._write_all(out)
+
+    def _write_all(self, data, chunk=512, limit_ms=6000):
+        """Write every byte. A TLS socket on the Pico may take only part of a
+        large write (or stall while lwIP's buffer is full); the old single
+        write() silently dropped the rest, which desynced the MQTT stream.
+        Small chunks also keep each TLS record small. CONNECT (< 512 bytes)
+        still goes out in one write, which HiveMQ needs."""
+        mv = memoryview(data)
+        n = 0
+        t0 = time.ticks_ms()
+        while n < len(mv):
+            w = self.sock.write(mv[n:n + chunk])
+            if not w:
+                if time.ticks_diff(time.ticks_ms(), t0) > limit_ms:
+                    raise OSError(110)
+                time.sleep_ms(5)
+                continue
+            n += w
 
     def set_callback(self, f):
         self.cb = f
