@@ -605,6 +605,8 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <div class="row"><span class="lbl">Último reinício</span><span class="val" id="dReset">—</span></div>
       <div class="row"><span class="lbl">Memória livre</span><span class="val" id="dMem">—</span></div>
       <div class="row"><span class="lbl">Tempo de resposta (1 min)</span><span class="val" id="dLag">—</span></div>
+      <div class="row"><span class="lbl">Resposta do servidor</span><span class="val" id="dPing">—</span></div>
+      <div class="row"><span class="lbl">Poupança de energia WiFi</span><span class="val" id="dPm">—</span></div>
       <div class="row"><span class="lbl">Bateria</span><span class="val" id="infoBatt">—</span></div>
       <div class="row"><span class="lbl">Placa</span><span class="val" id="infoDev">—</span></div>
       <span class="label" style="margin-top:12px">Últimos erros</span>
@@ -612,7 +614,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <span class="label" style="margin-top:12px">Registo</span>
       <div class="log" id="log"></div>
       <button class="btn secondary danger" id="reboot" type="button">Reiniciar candeeiro</button>
-      <p class="note">Útil para perceber o que se passa com um candeeiro à distância. Sinal WiFi: acima de -60 dBm é bom, abaixo de -75 dBm é fraco. Tempo de resposta é o máximo que o candeeiro esteve sem reagir no último minuto; abaixo de 150 ms não se nota. Reiniciar também se faz mantendo o botão carregado 11 s.</p>
+      <p class="note">Útil para perceber o que se passa com um candeeiro à distância. Sinal WiFi: acima de -60 dBm é bom, abaixo de -75 dBm é fraco. Tempo de resposta é o máximo que o candeeiro esteve sem reagir no último minuto; abaixo de 150 ms não se nota. Resposta do servidor é quanto o HiveMQ demora a responder ao candeeiro (medido a cada 30 s): se for alta, o problema está no WiFi ou na internet e não no candeeiro. Reiniciar também se faz mantendo o botão carregado 11 s.</p>
     </div>
 
     <div class="card">
@@ -906,6 +908,8 @@ function applyState(s){if(s.light&&Date.now()-lightEditT>=3000)confLight={on:!!s
   $('dWifi').textContent=d.ssid?(d.ssid+(d.rssi!=null?' · '+d.rssi+' dBm'+(d.rssi>-60?' (bom)':(d.rssi>-75?' (razoável)':' (fraco)')):'')):'—';
   $('dIp').textContent=d.ip||'—';$('dUp').textContent=fmtUp(d.up);$('dReset').textContent=d.reset||'—';
   $('dMem').textContent=d.mem!=null?Math.round(d.mem/1024)+' kB':'—';
+  $('dPing').textContent=d.ping!=null?(d.ping+' ms'+(d.ping<300?' (bom)':(d.ping<1500?' (lento)':' (muito lento: WiFi ou rede)'))):'—';
+  $('dPm').textContent=d.pm==null?'—':(d.pm==='off'?'desligada (bom)':'LIGADA ('+d.pm+')');
   $('dLag').textContent=d.lag!=null?(d.lag+' ms'+(d.lag<150?' (bom)':(d.lag<1000?' (aceitável)':' (lento, rede?)'))):'—';
   $('dErrs').textContent=(d.errs&&d.errs.length)?d.errs.join('\n'):'Nenhum';
   renderNets(d.nets||[]);
