@@ -1,5 +1,6 @@
 import socket
 import struct
+import time
 
 
 class MQTTException(Exception):
@@ -77,6 +78,7 @@ class MQTTClient:
         self.lw_retain = retain
 
     def connect(self, clean_session=True):
+        self.last_rx = time.ticks_ms()
         self.sock = socket.socket()
         self._raw = self.sock
         # Bound the TCP connect + TLS handshake + CONNACK so a broker that never
@@ -198,6 +200,7 @@ class MQTTClient:
             return None
         if res == bytes():
             raise OSError(-1)
+        self.last_rx = time.ticks_ms()   # anything from the broker (incl. PINGRESP) = alive
         if res[0] == 0xD0:  # PINGRESP
             sz = self.sock.read(1)[0]
             assert sz == 0
