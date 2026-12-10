@@ -332,7 +332,9 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
 .battbig{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px}.battbig b{font-size:30px;font-weight:700;letter-spacing:-.5px}.battbig b.low{color:#FF3B30}.battbig span{color:var(--text2);font-size:14px}
 .bhist div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}.bhist div:last-child{border-bottom:0}.bhist span:last-child{color:var(--text2)}
 html,body{overflow-x:hidden}
+[hidden]{display:none!important}
 .row:has(.times){flex-wrap:wrap;row-gap:8px}.times{margin-left:auto;flex-wrap:nowrap}.times input{width:auto;min-width:0;padding:8px}
+.fxchips{flex-wrap:wrap}.fxchips button.sel{background:var(--me-accent);color:#fff;border-color:var(--me-accent)}
 .lowbatt{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:rgba(255,59,48,.12);color:#FF3B30;font-weight:600;font-size:14px}
 .wakecard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer}.wakecard .ti{font-size:22px}
 .wakecard .ptext{flex:1;display:flex;flex-direction:column;min-width:0}.wakecard .ptext span{color:var(--text2);font-size:14px}
@@ -431,6 +433,10 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <button class="tile" id="tTimer" type="button"><span class="ti">&#9203;</span><span id="tTimerL">Apagar em…</span></button>
       <button class="tile" id="tEffect" type="button"><span class="ti">&#10024;</span><span id="tEffectL">Efeito</span></button>
       <button class="tile" id="tSleep" type="button"><span class="ti">&#9790;</span><span id="tSleepL">Desligar</span></button>
+    </div>
+    <div class="card choices" id="fxChoices" hidden>
+      <span class="label">Efeito de luz</span>
+      <div class="chips fxchips"><button data-fx="none">Nenhum</button><button data-fx="candle">Vela</button><button data-fx="breathe">Respiração</button><button data-fx="rainbow">Arco-íris</button><button data-fx="fire">Lareira</button><button data-fx="ocean">Oceano</button><button data-fx="aurora">Aurora</button><button data-fx="sunset">Pôr do sol</button><button data-fx="twinkle">Estrelas</button><button data-fx="heartbeat">Batimento</button><button data-fx="spin">Farol</button></div>
     </div>
     <div class="card choices" id="timerChoices" hidden>
       <span class="label">Apagar a luz daqui a</span>
@@ -545,8 +551,8 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
         <label class="switch"><input type="checkbox" id="xDnd"><span class="track"></span></label></div>
       <p class="note">Os corações e mensagens chegam sem acender a luz nem o ecrã. Ficam guardados e o candeeiro diz quantos chegaram quando desligares este modo.</p>
       <div class="row"><span class="lbl">Efeito de luz</span>
-        <select id="xEffect"><option value="none">Nenhum</option><option value="candle">Vela</option><option value="breathe">Respiração</option><option value="rainbow">Arco-íris</option></select></div>
-      <p class="note">Vela tremeluz devagar, Respiração sobe e desce a cada 6 s, Arco-íris passa por todas as cores em 20 s.</p>
+        <select id="xEffect"><option value="none">Nenhum</option><option value="candle">Vela</option><option value="breathe">Respiração</option><option value="rainbow">Arco-íris</option><option value="fire">Lareira</option><option value="ocean">Oceano</option><option value="aurora">Aurora</option><option value="sunset">Pôr do sol</option><option value="twinkle">Estrelas</option><option value="heartbeat">Batimento</option><option value="spin">Farol</option></select></div>
+      <p class="note">Com a tua cor: Vela tremeluz devagar, Respiração sobe e desce a cada 6 s, Estrelas acende pontos soltos que brilham e apagam, Batimento pulsa como um coração e Farol dá uma volta ao anel a cada 4 s. Com cores próprias: Arco-íris passa por todas as cores em 20 s, Lareira imita fogo, Oceano e Aurora são ondas lentas que andam à volta do anel e Pôr do sol vai de laranja a rosa e roxo num minuto.</p>
       <div class="row"><span class="lbl">Boa noite de <span class="you-name"></span> também apaga o meu</span>
         <label class="switch"><input type="checkbox" id="xGn"><span class="track"></span></label></div>
       <p class="note">Boa noite: envia a mensagem "Boa noite 💤", passa a luz para "Dormir" e apaga-a devagar em 10 minutos.</p>
@@ -590,6 +596,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <div class="row"><span class="lbl">Ligado há</span><span class="val" id="dUp">—</span></div>
       <div class="row"><span class="lbl">Último reinício</span><span class="val" id="dReset">—</span></div>
       <div class="row"><span class="lbl">Memória livre</span><span class="val" id="dMem">—</span></div>
+      <div class="row"><span class="lbl">Tempo de resposta (1 min)</span><span class="val" id="dLag">—</span></div>
       <div class="row"><span class="lbl">Bateria</span><span class="val" id="infoBatt">—</span></div>
       <div class="row"><span class="lbl">Placa</span><span class="val" id="infoDev">—</span></div>
       <span class="label" style="margin-top:12px">Últimos erros</span>
@@ -597,7 +604,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <span class="label" style="margin-top:12px">Registo</span>
       <div class="log" id="log"></div>
       <button class="btn secondary danger" id="reboot" type="button">Reiniciar candeeiro</button>
-      <p class="note">Útil para perceber o que se passa com um candeeiro à distância. Sinal WiFi: acima de -60 dBm é bom, abaixo de -75 dBm é fraco. Reiniciar também se faz mantendo o botão carregado 11 s.</p>
+      <p class="note">Útil para perceber o que se passa com um candeeiro à distância. Sinal WiFi: acima de -60 dBm é bom, abaixo de -75 dBm é fraco. Tempo de resposta é o máximo que o candeeiro esteve sem reagir no último minuto; abaixo de 150 ms não se nota. Reiniciar também se faz mantendo o botão carregado 11 s.</p>
     </div>
 
     <div class="card">
@@ -755,9 +762,32 @@ function mix(a,b,t){return a.map(function(v,i){return Math.round(v+(b[i]-v)*t);}
 function css(c){return 'rgb('+c.join(',')+')';}
 function stop(id,c,o){var e=$(id);e.setAttribute('stop-color',css(c));if(o!==undefined)e.setAttribute('stop-opacity',o);}
 var MODES={'Luz de presenca':['#ff7814',5],'Luz de leitura':['#ffbe78',100],'Lanterna 2 min':['#ffffff',100]};
+var FXN={none:'Efeito',candle:'Vela',breathe:'Respiração',rainbow:'Arco-íris',fire:'Lareira',ocean:'Oceano',aurora:'Aurora',sunset:'Pôr do sol',twinkle:'Estrelas',heartbeat:'Batimento',spin:'Farol'};
+function fxName(e){return FXN[e||'none']||'Efeito';}
+function wave(x){return 0.5+0.5*Math.sin(x*2*Math.PI);}
+function hsvc(h){var i=Math.floor(h*6)%6,f=h*6-Math.floor(h*6),q=1-f;var r=[[1,f,0],[q,1,0],[0,1,f],[0,q,1],[f,0,1],[1,0,q]][i];return r.map(function(v){return Math.round(v*255);});}
+var _flick=1,_flickT=0;
+/* colour and level factor of the whole lamp for an effect at time t (s) */
+function effFrame(e,c,t){
+  if(t-_flickT>0.09){_flickT=t;_flick=Math.random();}
+  switch(e){
+    case 'candle':return [c,0.7+0.3*_flick];
+    case 'breathe':return [c,0.55+0.45*Math.sin(t/6*2*Math.PI)];
+    case 'rainbow':return [hsvc((t/20)%1),1];
+    case 'fire':return [[255,Math.round(70+40*_flick),4],0.75+0.25*_flick];
+    case 'ocean':return [mix([0,30,150],[0,190,170],wave(t/9)*0.6+0.2),1];
+    case 'aurora':return [mix(mix([20,220,90],[40,120,255],wave(t/23)),[150,40,220],wave(t/17)*0.6),1];
+    case 'sunset':var k=(t/60)%1,S3=[[255,90,20],[255,50,90],[140,40,200],[255,90,20]],i=Math.floor(k*3);return [mix(S3[i],S3[i+1],k*3-i),1];
+    case 'twinkle':return [c,0.6+0.15*_flick];
+    case 'heartbeat':var ph=(t%1.3)/1.3,v=Math.max(Math.exp(-Math.pow((ph-0.08)/0.05,2)),0.7*Math.exp(-Math.pow((ph-0.28)/0.06,2)));return [c,0.25+0.75*v];
+    case 'spin':return [c,0.65+0.1*Math.sin(t/4*2*Math.PI)];
+  }
+  return [c,1];}
 function renderLamp(){
-  var c=pulseC&&pulse>0.05?mix(show.c,pulseC,Math.min(1,pulse*1.4)):show.c;
-  var L=Math.min(1,show.lvl+pulse), W=[255,255,255], lit=Math.min(1,L*1.6);
+  var base=show.c,fl=1;
+  if(lampOn&&!lampMode&&S.effect&&S.effect!=='none'){var fx=effFrame(S.effect,show.c,performance.now()/1000);base=fx[0];fl=fx[1];}
+  var c=pulseC&&pulse>0.05?mix(base,pulseC,Math.min(1,pulse*1.4)):base;
+  var L=Math.min(1,show.lvl*fl+pulse), W=[255,255,255], lit=Math.min(1,L*1.6);
   var sc=css(mix(OFF_C,mix(c,W,0.45-0.2*L),lit));
   $('shade').setAttribute('fill',sc);$('shade').setAttribute('stroke',sc);
   stop('gGlow0',c,0.5*L);stop('gHalo0',c,0.55*L);stop('gGlow1',c,0);stop('gHalo1',c,0);
@@ -770,10 +800,19 @@ function lampFromState(){var st=S||{}, li=STATE.light||{};
   var col=st.light_color||'#ff8c2e', b=(st.brightness||60)/100;
   if(MODES[lampMode]){col=MODES[lampMode][0];b=MODES[lampMode][1]/100;}
   if(lampMode==='boa noite'){var d=favByName('Dormir');col=d?d.c:'#ff6a1a';b=((d&&d.b)||20)/100;}
+  if(lampMode==='despertar'){col='#ffbe78';b=1;}
   target.c=rgb(col);target.lvl=lampOn?Math.max(0.08,b):0;
   var f=favByColor(col);
-  $('lampLbl').textContent=lampOn?((lampMode||(f?f.n:'Cor personalizada'))+' · toca para apagar'):'Apagada · toca para acender';
+  var nm=({'boa noite':'Boa noite','despertar':'A despertar'}[lampMode]||lampMode)||((f?f.n:'Cor personalizada')+(S.effect&&S.effect!=='none'?' · '+fxName(S.effect):''));
+  $('lampLbl').textContent=(LIVE&&LIVE.sleep)?'Desligado · carrega no botão do candeeiro para ligar':(lampOn?(nm+' · toca para apagar'):'Apagada · toca para acender');
   each('#favRow .fav[data-c]',function(e){e.classList.toggle('sel',lampOn&&!lampMode&&e.getAttribute('data-c').toLowerCase()===String(col).toLowerCase());});}
+/* tiny message the lamp sends right after any light change (button, app, timer...) */
+var LIVE={};
+function applyLight(d){LIVE=d||{};STATE.light=STATE.light||{};STATE.light.on=!!d.on;STATE.light.mode=d.m||'';
+  if(d.c)S.light_color=d.c;if(d.b)S.brightness=d.b;if(d.e)S.effect=d.e;
+  if(document.activeElement!==$('lampBright')&&d.b){$('lampBright').value=d.b;$('lampBrightVal').textContent=d.b+'%';}
+  $('tEffectL').textContent=fxName(S.effect);if(document.activeElement!==$('xEffect'))$('xEffect').value=S.effect||'none';markFx();
+  lampFromState();}
 $('lampStage').addEventListener('click',function(){if(!cmd({action:'light_toggle'}))return;lampOn=!lampOn;target.lvl=lampOn?Math.max(0.08,($('lampBright').value|0)/100):0;
   $('lampLbl').textContent=lampOn?'A acender…':'A apagar…';});
 $('lampBright').addEventListener('input',function(){var v=this.value|0;$('lampBrightVal').textContent=v+'%';if(lampOn)target.lvl=Math.max(0.08,v/100);S.brightness=v;pushExtra({brightness:v});});
@@ -820,13 +859,14 @@ function applyState(s){STATE=s;
   $('pStatus').textContent=txt;
   /* tiles */
   var li=s.light||{};$('tTimerL').textContent=li.timer?('Apaga em '+li.timer+' min'):'Apagar em…';
-  $('tEffectL').textContent={none:'Efeito',candle:'Vela',breathe:'Respiração',rainbow:'Arco-íris'}[S.effect||'none']||'Efeito';
+  $('tEffectL').textContent=fxName(S.effect);
   /* diagnostics */
   var d=s.diag||{};
   $('fwVer').textContent=d.fw||'—';$('fwStatus').textContent=d.ota||'—';
   $('dWifi').textContent=d.ssid?(d.ssid+(d.rssi!=null?' · '+d.rssi+' dBm'+(d.rssi>-60?' (bom)':(d.rssi>-75?' (razoável)':' (fraco)')):'')):'—';
   $('dIp').textContent=d.ip||'—';$('dUp').textContent=fmtUp(d.up);$('dReset').textContent=d.reset||'—';
   $('dMem').textContent=d.mem!=null?Math.round(d.mem/1024)+' kB':'—';
+  $('dLag').textContent=d.lag!=null?(d.lag+' ms'+(d.lag<150?' (bom)':(d.lag<1000?' (aceitável)':' (lento, rede?)'))):'—';
   $('dErrs').textContent=(d.errs&&d.errs.length)?d.errs.join('\n'):'Nenhum';
   renderNets(d.nets||[]);
   $('homeNote').textContent=(s.home?'Agora: em modo casa. ':'')+'Quando os dois candeeiros estão na mesma rede WiFi, ficam em modo casa: podes apagar ou acender os dois com um gesto e cada despertar só acende o seu candeeiro.';
@@ -908,7 +948,7 @@ $('quickRow').addEventListener('click',function(e){var b=e.target.closest('butto
 $('xScreenOn').addEventListener('change',function(){pushExtra({screen_on:this.checked});});
 $('xScreenAuto').addEventListener('change',function(){pushExtra({screen_auto:parseInt(this.value,10)});});
 $('xDnd').addEventListener('change',function(){pushExtra({dnd:this.checked});});
-$('xEffect').addEventListener('change',function(){S.effect=this.value;pushExtra({effect:this.value});});
+$('xEffect').addEventListener('change',function(){S.effect=this.value;$('tEffectL').textContent=fxName(this.value);pushExtra({effect:this.value});});
 $('xGn').addEventListener('change',function(){pushExtra({gn_follow:this.checked});});
 $('xHome').addEventListener('change',function(){pushExtra({home_auto:this.checked});});
 
@@ -931,10 +971,12 @@ $('reboot').addEventListener('click',function(){var b=this;if(Date.now()-_rbArm>
 /* ── Luz tab: partner heart, climate chart, tiles ── */
 $('pHeart').addEventListener('click',function(){if(sendMsg('')){heartPulse(CFG.meA);toast('Coração enviado');}});
 $('climateCards').addEventListener('click',function(){var m=$('climateMore');m.hidden=!m.hidden;if(!m.hidden)drawChart(HIST[curRange]);});
-$('tTimer').addEventListener('click',function(){$('timerChoices').hidden=!$('timerChoices').hidden;});
+$('tTimer').addEventListener('click',function(){$('fxChoices').hidden=true;$('timerChoices').hidden=!$('timerChoices').hidden;});
 each('#timerChoices button',function(b){b.addEventListener('click',function(){var m=b.getAttribute('data-m');if(cmd({action:'timer:'+m}))toast(m==='0'?'Temporizador cancelado':'A luz apaga daqui a '+m+' min');$('timerChoices').hidden=true;});});
-$('tEffect').addEventListener('click',function(){var E=['none','candle','breathe','rainbow'],i=(E.indexOf(S.effect||'none')+1)%E.length;S.effect=E[i];$('xEffect').value=E[i];
-  $('tEffectL').textContent={none:'Efeito',candle:'Vela',breathe:'Respiração',rainbow:'Arco-íris'}[E[i]];pushExtra({effect:E[i]});});
+$('tEffect').addEventListener('click',function(){$('timerChoices').hidden=true;var c=$('fxChoices');c.hidden=!c.hidden;markFx();});
+function markFx(){each('#fxChoices button',function(b){b.classList.toggle('sel',b.getAttribute('data-fx')===(S.effect||'none'));});}
+each('#fxChoices button',function(b){b.addEventListener('click',function(){var e=b.getAttribute('data-fx');S.effect=e;$('xEffect').value=e;$('tEffectL').textContent=fxName(e);markFx();pushExtra({effect:e});
+  $('fxChoices').hidden=true;if(!lampOn&&e!=='none')toast('O efeito aparece quando a luz estiver acesa');});});
 var _slArm=0;$('tSleep').addEventListener('click',function(){var t=this;if(Date.now()-_slArm>4000){_slArm=Date.now();t.classList.add('armed');$('tSleepL').textContent='Toca outra vez';
     toast('Desligado só acorda com o botão do candeeiro');setTimeout(function(){if(Date.now()-_slArm>=4000){t.classList.remove('armed');$('tSleepL').textContent='Desligar';}},4100);return;}
   _slArm=0;t.classList.remove('armed');$('tSleepL').textContent='Desligar';if(cmd({action:'deep_sleep'})){toast('O candeeiro vai desligar');lampOn=false;target.lvl=0;}});
@@ -1049,13 +1091,14 @@ function connect(){
   if(typeof mqtt==='undefined'){setDot('bad');toast('Sem biblioteca MQTT');return;}
   var url='wss://'+cfg.host+':'+(cfg.port||8884)+'/mqtt';setDot('warn');
   client=mqtt.connect(url,{username:cfg.user,password:cfg.pass,clientId:'app_'+(cfg.who||'a')+'_'+Math.random().toString(16).slice(2,8),protocolVersion:4,clean:true,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
-  client.on('connect',function(){connected=true;setDot('ok');client.subscribe(base()+'/state',{qos:0});client.subscribe(base()+'/chat',{qos:0});client.subscribe(base()+'/history',{qos:0});});
+  client.on('connect',function(){connected=true;setDot('ok');client.subscribe(base()+'/state',{qos:0});client.subscribe(base()+'/chat',{qos:0});client.subscribe(base()+'/history',{qos:0});client.subscribe(base()+'/light',{qos:0});});
   client.on('reconnect',function(){connected=false;setDot('warn');});
   client.on('offline',function(){connected=false;setDot('bad');});
   client.on('error',function(){connected=false;setDot('bad');});
   client.on('message',function(topic,payload){var d;try{d=JSON.parse(payload.toString());}catch(e){return;}
     if(topic===base()+'/state')applyState(d);
     else if(topic===base()+'/chat')applyChat(d);
+    else if(topic===base()+'/light')applyLight(d);
     else if(topic===base()+'/history'){HIST.week=d.week;HIST.month=d.month;if(!$('climateMore').hidden)drawChart(HIST[curRange]);}});
 }
 function fillConn(){$('cwho').value=cfg.who||'a';$('chost').value=cfg.host||'';$('cport').value=cfg.port||8884;$('cuser').value=cfg.user||'';$('cpass').value=cfg.pass||'';}
