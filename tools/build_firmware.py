@@ -25,7 +25,8 @@ def main(src, version, out="firmware"):
     files = []
     for p in COMPILE:
         mpy = p[:-3] + ".mpy"
-        subprocess.check_call([sys.executable, "-m", "mpy_cross", os.path.join(src, p), "-o", os.path.join(out, mpy)])
+        # run inside src so error messages on the Pico say "lamp.py", not a PC path
+        subprocess.check_call([sys.executable, "-m", "mpy_cross", p, "-o", os.path.abspath(os.path.join(out, mpy))], cwd=src)
         files.append(mpy)
     for p in COPY:
         os.makedirs(os.path.dirname(os.path.join(out, p)) or out, exist_ok=True)

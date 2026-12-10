@@ -3,13 +3,13 @@
  "files": [
   {
    "p": "lamp.mpy",
-   "sha": "1af75df224b6111ce6f17f762304cffdfee82780d3c88c26d2eb3db6174e1f84",
-   "n": 37448
+   "sha": "e4dd9133521c08ec6cdf60438e2bcbaaa307c3779785656479c020362928c2a4",
+   "n": 42092
   },
   {
    "p": "buttons.mpy",
-   "sha": "7c93491b34854b6360afffd96c23f18e6130f2b95e1041366e5d943c94342a90",
-   "n": 1729
+   "sha": "c4aec4b7651c049b4a80b8186a14eaaf75d5adcbc37664f8ec2d158fb44aff81",
+   "n": 1688
   },
   {
    "p": "ota.py",
