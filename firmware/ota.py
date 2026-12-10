@@ -29,6 +29,17 @@ LED_PIN = 2              # the ring, for progress while installing at boot
 _status = ""
 
 
+WHY = "reset.why"        # why we restarted on purpose (machine.reset looks like a watchdog reset on rp2)
+
+
+def mark_reset(why):
+    try:
+        with open(WHY, "w") as f:
+            f.write(why)
+    except Exception:
+        pass
+
+
 def status():
     """Latest update news: from this run, else the last line of the log file."""
     if _status:
@@ -90,20 +101,54 @@ def _makedirs(path):
             os.mkdir(cur)
 
 
-def _get(path, sink, hold=None):
+def log_tail(n=6):
+    """Last lines of the update log, for the app."""
+    try:
+        with open(LOG) as f:
+            lines = f.read().strip().split("\n")
+        return [l.split(" ", 1)[1] if " " in l else l for l in lines[-n:]]
+    except Exception:
+        return []
+
+
+def _get(path, sink, hold=None, tries=3):
+    """_get_once with retries: a timeout on the first try is common right after boot."""
+    name = path.split("/")[-1]
+    for k in range(tries):
+        got = []
+        try:
+            t0 = time.ticks_ms()
+            n = _get_once(path, lambda c: got.append(c), hold)
+            for c in got:
+                sink(c)
+            if k:
+                _note("%s ok na tentativa %d (%d ms)" % (name, k + 1, time.ticks_diff(time.ticks_ms(), t0)))
+            return n
+        except Exception as e:
+            err = e
+            _note("%s: tentativa %d falhou (%s)" % (name, k + 1, e))
+            if hold:
+                hold()
+            time.sleep_ms(2000 * (k + 1))
+    raise OSError("%s (%d tentativas): %s" % (name, tries, err))
+
+
+def _get_once(path, sink, hold=None):
     """HTTPS GET of HOST+path; every chunk of the body goes to sink(bytes)."""
-    import socket, ssl
+    import socket, ssl, gc
+    gc.collect()
     ai = socket.getaddrinfo(HOST, 443, 0, socket.SOCK_STREAM)[0][-1]
     s = socket.socket()
     s.settimeout(20)
     try:
         s.connect(ai)
+        # same call the MQTT client uses (proven on this board); SSLContext only as a fallback
         try:
+            s = ssl.wrap_socket(s, server_hostname=HOST)
+        except AttributeError:
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
             ctx.verify_mode = ssl.CERT_NONE
             s = ctx.wrap_socket(s, server_hostname=HOST)
-        except AttributeError:
-            s = ssl.wrap_socket(s, server_hostname=HOST)
         s.write(("GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: candeeiro\r\n\r\n" % (path, HOST)).encode())
         line = s.readline()
         code = int(line.split()[1])
@@ -217,6 +262,7 @@ def update(L, install=False):
         L.wdt_hold(0)
     if installed:
         time.sleep(1)
+        mark_reset("atualizacao instalada")
         machine.reset()
 
 
@@ -278,13 +324,19 @@ def _wifi(timeout_s=20):
             nets.append((config.WIFI_SSID, config.WIFI_PASSWORD))
     except Exception:
         pass
+    try:
+        w.config(pm=0xa11140)      # WiFi power saving off: faster, steadier downloads
+    except Exception:
+        pass
     for ssid, pw in nets:
         try:
             w.connect(ssid, pw)
         except Exception:
             continue
         for _ in range(timeout_s * 2):
-            if w.isconnected():
+            if w.isconnected() and w.ifconfig()[0] != "0.0.0.0":
+                time.sleep_ms(1000)     # let DHCP/DNS settle before the first download
+                _note("WiFi %s ok (%s)" % (ssid, w.ifconfig()[0]))
                 return True
             time.sleep_ms(500)
         try:
@@ -351,6 +403,7 @@ def boot_check():
     st["tries"] = st.get("tries", 0) + 1
     if st["tries"] > MAX_TRIES:
         rollback(st)
+        mark_reset("versao anterior reposta")
         machine.reset()
     _save(st)
 
@@ -367,6 +420,7 @@ def on_crash(err):
     if st and st.get("pending"):
         rollback(st)
         time.sleep(1)
+        mark_reset("versao anterior reposta (erro)")
         machine.reset()
 
 
