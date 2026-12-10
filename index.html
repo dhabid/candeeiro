@@ -695,11 +695,27 @@ function toast(t){var el=$('toast');if(!el)return;el.textContent=t;el.classList.
 var lastFromLamp=0, ackTimer=null, lightEditT=0, editT={}, confLight={on:false,mode:''};
 function cmd(obj,noAck){if(!connected){toast('Sem ligação ao servidor');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});
   if(noAck)return true;
-  /* the lamp answers every command within ~2 s (state, light or chat); no answer = something is stuck */
-  var sent=Date.now();clearTimeout(ackTimer);
-  ackTimer=setTimeout(function(){if(lastFromLamp<sent){toast('O candeeiro não respondeu. A religar…');lightEditT=0;STATE.light=JSON.parse(JSON.stringify(confLight));lampFromState();connect();}},5000);
+  /* Any message from the lamp proves the link works. It sends one at least every 15 s, so only
+     long silence after a command means trouble: warn at 12 s, reconnect at 25 s. A busy lamp
+     (many commands in a row) is just slow, not broken. */
+  if(!waitSince){waitSince=Date.now();slowShown=false;}
+  if(!ackTimer)ackTimer=setInterval(checkAck,1000);
   return true;}
-function heard(){lastFromLamp=Date.now();}
+var waitSince=0, slowShown=false;
+function checkAck(){if(!waitSince){clearInterval(ackTimer);ackTimer=null;return;}
+  var w=Date.now()-waitSince;
+  if(w>25000){waitSince=0;clearInterval(ackTimer);ackTimer=null;toast('O candeeiro não responde. A religar…');
+    lightEditT=0;STATE.light=JSON.parse(JSON.stringify(confLight));lampFromState();connect();}
+  else if(w>12000&&!slowShown){slowShown=true;toast('O candeeiro está a demorar a responder…');}}
+function heard(){lastFromLamp=Date.now();waitSince=0;}
+/* quick colour taps: at most one command every 0.4 s, always the last colour chosen */
+var colT=0, colPend=null, colTimer=null;
+function sendColor(n){if(!connected){toast('Sem ligação ao servidor');return false;}
+  var now=Date.now();
+  if(now-colT>=400&&!colTimer){colT=now;return cmd({action:'color:'+n});}
+  colPend=n;
+  if(!colTimer)colTimer=setTimeout(function(){colTimer=null;colT=Date.now();var x=colPend;colPend=null;if(x)cmd({action:'color:'+x});},Math.max(50,400-(now-colT)));
+  return true;}
 /* settings changes are merged and sent 300 ms after the last one */
 var _pend={},_pt;
 function pushExtra(o){for(var k0 in o)editT[k0]=Date.now();for(var k in o){if(k==='btn'&&_pend.btn){var b=_pend.btn;for(var st in o.btn){if(typeof o.btn[st]==='object'){b[st]=b[st]||{};for(var sl in o.btn[st])b[st][sl]=o.btn[st][sl];}else b[st]=o.btn[st];}}else _pend[k]=o[k];}
@@ -779,15 +795,17 @@ var FXN={none:'Efeito',candle:'Vela',breathe:'Respiração',rainbow:'Arco-íris'
 function fxName(e){return FXN[e||'none']||'Efeito';}
 function wave(x){return 0.5+0.5*Math.sin(x*2*Math.PI);}
 function hsvc(h){var i=Math.floor(h*6)%6,f=h*6-Math.floor(h*6),q=1-f;var r=[[1,f,0],[q,1,0],[0,1,f],[0,q,1],[f,0,1],[1,0,q]][i];return r.map(function(v){return Math.round(v*255);});}
-var _flick=1,_flickT=0;
+var _flick=1,_flickT=0,_fireL=0.8,_fireH=0.5;
 /* colour and level factor of the whole lamp for an effect at time t (s) */
 function effFrame(e,c,t){
-  if(t-_flickT>0.09){_flickT=t;_flick=Math.random();}
+  if(t-_flickT>0.07){_flickT=t;_flick=Math.random();
+    var tg=Math.random()<0.06?0.4:0.55+0.45*Math.random();_fireL=_fireL*0.45+tg*0.55;
+    _fireH=Math.max(0,Math.min(1,_fireH*0.6+Math.random()*0.4));}
   switch(e){
     case 'candle':return [c,0.7+0.3*_flick];
     case 'breathe':return [c,0.55+0.45*Math.sin(t/6*2*Math.PI)];
     case 'rainbow':return [hsvc((t/20)%1),1];
-    case 'fire':return [[255,Math.round(70+40*_flick),4],0.75+0.25*_flick];
+    case 'fire':return [_fireH<0.5?mix([150,6,0],[255,60,0],_fireH*2):mix([255,60,0],[255,165,25],(_fireH-0.5)*2),_fireL];
     case 'ocean':return [mix([0,30,150],[0,190,170],wave(t/9)*0.6+0.2),1];
     case 'aurora':return [mix(mix([20,220,90],[40,120,255],wave(t/23)),[150,40,220],wave(t/17)*0.6),1];
     case 'sunset':var k=(t/60)%1,S3=[[255,90,20],[255,50,90],[140,40,200],[255,90,20]],i=Math.floor(k*3);return [mix(S3[i],S3[i+1],k*3-i),1];
@@ -839,7 +857,7 @@ function renderFavRow(){var r=$('favRow');var h=favs().map(function(f){return '<
   h+='<label class="fav" title="Cor personalizada"><i style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"></i><span>Outra</span><input type="color" id="customColor"></label>';
   h+='<button class="fav" type="button" id="favPlus"><i style="background:var(--fill);color:var(--text2)">+</i><span>Nova</span></button>';
   r.innerHTML=h;
-  each('#favRow .fav[data-n]',function(b){b.addEventListener('click',function(){if(!cmd({action:'color:'+b.getAttribute('data-n')}))return;S.light_color=b.getAttribute('data-c');var f=favByName(b.getAttribute('data-n'));if(f&&f.b){S.brightness=f.b;$('lampBright').value=f.b;$('lampBrightVal').textContent=f.b+'%';}STATE.light={on:true,mode:''};lampFromState();});});
+  each('#favRow .fav[data-n]',function(b){b.addEventListener('click',function(){if(!sendColor(b.getAttribute('data-n')))return;S.light_color=b.getAttribute('data-c');var f=favByName(b.getAttribute('data-n'));if(f&&f.b){S.brightness=f.b;$('lampBright').value=f.b;$('lampBrightVal').textContent=f.b+'%';}STATE.light={on:true,mode:''};lampFromState();});});
   $('customColor').addEventListener('input',function(){var v=this.value;target.c=rgb(v);S.light_color=v;pushExtra({light_color:v,light_enabled:true});});
   $('favPlus').addEventListener('click',function(){showTab('settings');addFav();setTimeout(function(){$('favEdit').scrollIntoView({block:'center',behavior:'smooth'});},50);});
   lampFromState();}
