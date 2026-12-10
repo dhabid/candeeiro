@@ -1,10 +1,10 @@
 {
- "version": "2026.12.10.8",
+ "version": "2026.12.10.9",
  "files": [
   {
    "p": "lamp.mpy",
-   "sha": "8e1f81ade1c998f18f9632c90d001676d789346d22bbae05f6b571c782761506",
-   "n": 47487
+   "sha": "91bb1d92a845ffa84a254925ca5cbcfc393606e0c422ac25752b6bdaac9b0e8a",
+   "n": 47825
   },
   {
    "p": "buttons.mpy",
