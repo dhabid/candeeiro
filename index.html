@@ -331,6 +331,17 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
 .helplist div span:last-child{color:var(--text2);text-align:right;}
 .battbig{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px}.battbig b{font-size:30px;font-weight:700;letter-spacing:-.5px}.battbig b.low{color:#FF3B30}.battbig span{color:var(--text2);font-size:14px}
 .bhist div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}.bhist div:last-child{border-bottom:0}.bhist span:last-child{color:var(--text2)}
+html,body{overflow-x:hidden}
+.row:has(.times){flex-wrap:wrap;row-gap:8px}.times{margin-left:auto;flex-wrap:nowrap}.times input{width:auto;min-width:0;padding:8px}
+.lowbatt{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:rgba(255,59,48,.12);color:#FF3B30;font-weight:600;font-size:14px}
+.wakecard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer}.wakecard .ti{font-size:22px}
+.wakecard .ptext{flex:1;display:flex;flex-direction:column;min-width:0}.wakecard .ptext span{color:var(--text2);font-size:14px}
+.wkbtns{display:flex;gap:8px;width:100%}.wkbtns .btn{flex:1;margin:0}
+.wakecard.on{background:linear-gradient(135deg,rgba(255,120,40,.18),rgba(255,200,120,.12))}
+.days{display:flex;gap:6px;margin:0 0 16px}.days button{flex:1;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--fill);color:var(--text2);font:inherit;font-weight:600;cursor:pointer}
+.days button.sel{background:var(--me-accent);border-color:var(--me-accent);color:#fff}
+input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-size:16px;color:var(--text);background:var(--fill);border:1px solid var(--border);border-radius:10px;padding:6px 10px}
+.steps{margin:4px 0 8px 18px;padding:0;font-size:14px;color:var(--text2);line-height:1.5}.steps li{margin:4px 0}.steps b,.help b.wkurl2{color:var(--text);word-break:break-all}
 #battCard{scroll-margin-top:70px}
 </style>
 </head>
@@ -347,6 +358,7 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
 
   <!-- ── Luz ─────────────────────────────── -->
   <section class="tab active" id="tab-light">
+    <div class="lowbatt" id="lowBatt" hidden role="alert"></div>
     <button class="lampstage" id="lampStage" type="button" aria-label="Ligar ou desligar a luz">
       <svg id="lampsvg" viewBox="0 -30 400 460" aria-hidden="true">
         <defs>
@@ -404,6 +416,15 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
       <span class="pdot" id="pDot"></span>
       <div class="ptext"><b>Candeeiro de <span class="you-name"></span></b><span id="pStatus">—</span></div>
       <button class="heartbtn" id="pHeart" type="button" aria-label="Enviar coração">&#9829;</button>
+    </div>
+
+    <div class="card wakecard" id="wakeCard">
+      <span class="ti">&#9728;&#65039;</span>
+      <div class="ptext"><b id="wkTitle">Despertar</b><span id="wkSub">—</span></div>
+      <div class="wkbtns" id="wkBtns" hidden>
+        <button class="btn secondary" id="wkSnooze" type="button">Adiar 9 min</button>
+        <button class="btn" id="wkStop" type="button">Parar</button>
+      </div>
     </div>
 
     <div class="tiles">
@@ -499,8 +520,27 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
       <p class="note">Aparecem por cima da caixa de texto na Conversa e podem ir para um gesto do botão.</p>
     </div>
 
+    <div class="card" id="wakeSet">
+      <span class="label">Despertar</span>
+      <div class="row"><span class="lbl">Acender antes do despertar</span>
+        <label class="switch"><input type="checkbox" id="wOn"><span class="track"></span></label></div>
+      <div class="row"><span class="lbl">Hora</span><input type="time" id="wTime" value="07:30" class="inl"></div>
+      <div class="days" id="wDays"></div>
+      <div class="row"><span class="lbl">Começa a acender</span>
+        <select id="wPre"><option value="5">5 min antes</option><option value="10">10 min antes</option><option value="15">15 min antes</option><option value="20">20 min antes</option><option value="30">30 min antes</option></select></div>
+      <button class="btn secondary" id="wTest" type="button">Experimentar (30 s)</button>
+      <p class="note">A luz começa laranja muito fraca e sobe até branco quente à hora marcada, como um nascer do sol. Depois fica acesa 30 minutos e volta ao que estava. No candeeiro, 1 toque adia 9 minutos e 2 toques param (a luz fica acesa).</p>
+      <span class="label" style="margin-top:14px">Alarmes do iPhone</span>
+      <div class="row"><span class="lbl">Recebidos</span><span class="val" id="wIos">nenhum</span></div>
+      <button class="btn secondary" id="wIosClear" type="button" hidden>Esquecer alarmes do iPhone</button>
+      <p class="note">Com um atalho no iPhone, os alarmes da app Relógio chegam ao candeeiro e ele acende antes de cada um. Os passos estão na Ajuda, no fim desta página. O candeeiro está em <b id="wHost">candeeiro-….local</b>.</p>
+    </div>
+
     <div class="card">
       <span class="label">Modos</span>
+      <div class="row"><span class="lbl">Modo juntos</span>
+        <label class="switch"><input type="checkbox" id="xTogether"><span class="track"></span></label></div>
+      <p class="note">Quando mudas a cor, o candeeiro de <span class="you-name"></span> fica com a mesma cor, e ao contrário. Só funciona se os dois tiverem este modo ligado. Não acende nem apaga a luz do outro.</p>
       <div class="row"><span class="lbl">Não incomodar</span>
         <label class="switch"><input type="checkbox" id="xDnd"><span class="track"></span></label></div>
       <p class="note">Os corações e mensagens chegam sem acender a luz nem o ecrã. Ficam guardados e o candeeiro diz quantos chegaram quando desligares este modo.</p>
@@ -566,6 +606,17 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
       <div class="help">
         <p><b>O que a luz quer dizer</b></p>
         <p>Dois pulsos na cor de <span class="you-name"></span>: chegou um coração. A piscar sem parar: <span class="you-name"></span> está a chamar-te; toca no botão. A apagar devagar: boa noite.</p>
+        <p><b>Despertar com os alarmes do iPhone</b></p>
+        <ol class="steps">
+          <li>Na app Atalhos, cria um atalho novo chamado "Candeeiro".</li>
+          <li>Junta a ação "Obter todos os alarmes".</li>
+          <li>Junta "Repetir com cada item". Dentro dela, junta "Se" com Item repetido, Está ativado, é verdadeiro.</li>
+          <li>Dentro do "Se", junta "Texto" com Hora do item repetido (formato personalizado HH:mm), depois o sinal |, depois Repetir do item repetido. Logo a seguir junta "Adicionar à variável" com o nome lista.</li>
+          <li>Depois do fim da repetição, junta "Combinar texto" com a lista e o separador personalizado ;</li>
+          <li>Junta "Codificar URL" e depois "Obter conteúdo do URL" com o endereço <b class="wkurl">http://candeeiro-….local/wake?a=</b> seguido do texto codificado.</li>
+          <li>Na aba Automação, cria duas automações que correm este atalho sem perguntar. Uma quando a app Relógio é fechada, outra todos os dias às 22:00.</li>
+        </ol>
+        <p>Só funciona com o iPhone na mesma rede WiFi que o candeeiro. Se o iPhone não mostrar "Está ativado", tira o passo do "Se" e desliga no Relógio os alarmes que não usas. Para experimentar abre o endereço no Safari com um alarme à mão, por exemplo <b class="wkurl2">…/wake?a=07:30</b>. O candeeiro responde com o próximo despertar.</p>
         <p><b>Se o candeeiro não responder</b></p>
         <p>1. Reinicia-o aqui ou mantém o botão carregado 11 s. 2. Se não ligar ao WiFi, procura a rede "Candeeiro-…" no telemóvel. 3. Vê os últimos erros no Diagnóstico.</p>
       </div>
@@ -663,6 +714,38 @@ function renderBattStats(b){var st=b.stats,card=$('battCard');card.hidden=!st;if
     return '<div><span>'+d.getDate()+'/'+(d.getMonth()+1)+' · '+hrs(x[1])+'</span><span>'+x[2]+'% gastos</span></div>';}).join('')||'<p class="note">Ainda nenhuma. Aparece aqui quando voltares a ligar o USB.</p>';}
 $('battBtn').addEventListener('click',function(){if($('battCard').hidden)return;showTab('settings');setTimeout(function(){$('battCard').scrollIntoView({block:'start',behavior:'smooth'});},60);});
 
+/* ── wake-up light ── */
+var DAYL=['S','T','Q','Q','S','S','D'], DAYN=['seg','ter','qua','qui','sex','sáb','dom'];
+var W={on:false,t:'07:30',days:31,pre:5};
+function dayMask(m){if(m===127)return 'todos os dias';if(m===31)return 'seg a sex';if(m===96)return 'fim de semana';var o=[];for(var i=0;i<7;i++)if(m&(1<<i))o.push(DAYN[i]);return o.join(', ');}
+function whenTxt(e){var d=new Date(e*1000),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),t1=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),k=Math.round((t1-t0)/86400000);
+  return (k===0?'hoje':(k===1?'amanhã':DIAS[d.getDay()]))+' às '+hhmm(d);}
+function renderWakeSet(){if($('wakeSet').contains(document.activeElement))return;
+  $('wOn').checked=!!W.on;$('wTime').value=W.t||'07:30';$('wPre').value=String(W.pre||5);
+  $('wDays').innerHTML=DAYL.map(function(l,i){return '<button type="button" data-i="'+i+'" class="'+((W.days&(1<<i))?'sel':'')+'" aria-label="'+DAYN[i]+'">'+l+'</button>';}).join('');}
+function pushWake(){S.wake=JSON.parse(JSON.stringify(W));pushExtra({wake:W});}
+$('wOn').addEventListener('change',function(){W.on=this.checked;pushWake();});
+$('wTime').addEventListener('change',function(){if(/^\d\d:\d\d$/.test(this.value)){W.t=this.value;pushWake();}});
+$('wPre').addEventListener('change',function(){W.pre=parseInt(this.value,10);pushWake();});
+$('wDays').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var i=b.getAttribute('data-i')|0;W.days^=(1<<i);if(!W.days)W.days=1<<i;b.classList.toggle('sel',!!(W.days&(1<<i)));pushWake();});
+$('wTest').addEventListener('click',function(){if(cmd({action:'wake_test'}))toast('Nascer do sol de 30 s');});
+$('wIosClear').addEventListener('click',function(){if(cmd({settings:{wake_ios_clear:true}}))toast('Alarmes do iPhone esquecidos');});
+$('wkSnooze').addEventListener('click',function(e){e.stopPropagation();if(cmd({action:'wake_snooze'}))toast('Adiado 9 minutos');});
+$('wkStop').addEventListener('click',function(e){e.stopPropagation();if(cmd({action:'wake_stop'}))toast('Bom dia!');});
+$('wakeCard').addEventListener('click',function(){showTab('settings');setTimeout(function(){$('wakeSet').scrollIntoView({block:'start',behavior:'smooth'});},60);});
+function renderWake(s){var w=s.wake||{},c=$('wakeCard');
+  c.classList.toggle('on',!!w.active);$('wkBtns').hidden=!w.active;
+  if(w.active){$('wkTitle').textContent=w.snz?'Adiado':'A despertar…';$('wkSub').textContent=w.snz?'volta a acender daqui a pouco':'toca em Parar quando acordares';}
+  else if(w.next){$('wkTitle').textContent='Despertar '+whenTxt(w.next);$('wkSub').textContent=(w.src==='iphone'?'alarme do iPhone':'definido na app')+' · acende '+((S.wake&&S.wake.pre)||5)+' min antes';}
+  else{$('wkTitle').textContent='Sem despertar';$('wkSub').textContent='toca para definir';}
+  var io=w.ios;
+  if(w.ios_t){$('wIos').textContent=(io&&io.length?io.map(function(a){var h=Math.floor(a[0]/60),m=a[0]%60;return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+' ('+dayMask(a[1])+')';}).join(', '):'nenhum ativo')+' · '+ago(w.ios_t);}
+  else $('wIos').textContent='nenhum';
+  $('wIosClear').hidden=!w.ios_t;
+  var host=(s.diag&&s.diag.host)||'candeeiro-….local';$('wHost').textContent=host;
+  each('.wkurl',function(e){e.textContent='http://'+host+'/wake?a=';});each('.wkurl2',function(e){e.textContent='http://'+host+'/wake?a=07:30';});}
+$('xTogether').addEventListener('change',function(){S.together=this.checked;pushExtra({together:this.checked});});
+
 /* ── the lamp drawing: every change is tweened ── */
 var OFF_C=[232,224,210];
 var show={c:[255,140,46],lvl:0}, target={c:[255,140,46],lvl:0}, pulse=0, pulseC=null;
@@ -718,6 +801,9 @@ function applyState(s){STATE=s;
   $('infoBatt').textContent=b.v!=null?(b.v.toFixed(2).replace('.',',')+' V · '+b.pct+'%'+(b.chg?' · USB':'')):(b.pct!=null?b.pct+'% (sem tensão)':'sem leitura');
   $('infoDev').textContent=s.dev||'código antigo';
   renderBattStats(b);
+  var low=b.pct!=null&&!b.chg&&b.pct<=15;
+  $('lowBatt').hidden=!low;if(low)$('lowBatt').textContent='Bateria fraca ('+b.pct+'%). Liga o USB'+((b.stats&&b.stats.est!=null)?', restam cerca de '+hrs(b.stats.est)+'.':'.');
+  renderWake(s);
   var L=s.local||{},p=s.partner||{};
   $('cTemp').textContent=(L.t==null?'--':(Math.round(L.t*10)/10).toString().replace('.',','));$('cHum').textContent=(L.h==null?'--':Math.round(L.h));
   $('cTmin').textContent=(L.tmin==null?'--':Math.round(L.tmin));$('cTmax').textContent=(L.tmax==null?'--':Math.round(L.tmax));$('cTrend').textContent=arrow(L.tt||0);
@@ -753,6 +839,7 @@ function renderLive(){
   if(document.activeElement!==$('lampBright')){$('lampBright').value=S.brightness||60;$('lampBrightVal').textContent=(S.brightness||60)+'%';}
   $('btnSplit').checked=!S.btn||S.btn.split!==false;$('btnReply').checked=S.btn_reply!==false;
   $('xScreenOn').checked=S.screen_on!==false;$('xScreenAuto').value=String(S.screen_auto||0);
+  if(S.wake){W=JSON.parse(JSON.stringify(S.wake));}renderWakeSet();$('xTogether').checked=!!S.together;
   $('xDnd').checked=!!S.dnd;$('xEffect').value=S.effect||'none';$('xGn').checked=S.gn_follow!==false;$('xHome').checked=S.home_auto!==false;
   var fe=$('favEdit');if(!fe.contains(document.activeElement)){COLS=JSON.parse(JSON.stringify(favs()));renderFavEdit();}
   var qe=$('quickEdit');if(!qe.contains(document.activeElement)){QUICK=(S.quick||[]).slice();renderQuickEdit();}
