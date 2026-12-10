@@ -275,7 +275,6 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
 .toast.show{opacity:1;transform:translate(-50%,0);}
 </style>
 <style>
-<style>
 /* ── new app layout (Luz · Conversa · Definições) ── */
 .appbar .cdot{margin-right:auto;}
 .pagetitle{font-size:32px;font-weight:700;letter-spacing:.2px;margin:8px 4px 14px;}
@@ -330,8 +329,9 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
 .helplist{font-size:14px;margin:4px 0 8px;}
 .helplist div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:.5px solid var(--hair);}
 .helplist div span:last-child{color:var(--text2);text-align:right;}
-</style>
-
+.battbig{display:flex;align-items:baseline;gap:8px;margin:4px 0 10px}.battbig b{font-size:30px;font-weight:700;letter-spacing:-.5px}.battbig b.low{color:#FF3B30}.battbig span{color:var(--text2);font-size:14px}
+.bhist div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px}.bhist div:last-child{border-bottom:0}.bhist span:last-child{color:var(--text2)}
+#battCard{scroll-margin-top:70px}
 </style>
 </head>
 <body>
@@ -339,7 +339,7 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
   <div class="appbar">
     <span class="cdot" id="cdot"></span>
     <div class="title"><span id="hdrMe"></span><span class="arrow">&#8594;</span><span id="hdrYou"></span></div>
-    <div class="batt">
+    <div class="batt" id="battBtn" role="button" aria-label="Ver bateria" style="cursor:pointer">
       <svg width="28" height="14" viewBox="0 0 28 14"><rect x="1" y="2" width="22" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><rect id="battFill" x="2.5" y="3.5" width="0" height="7" rx="1.5" fill="#34C759"/><rect x="24.5" y="5" width="2" height="4" rx="1" fill="currentColor" fill-opacity="0.4"/><path id="battBolt" d="M13 3 L10 8 H12 L11 11 L15 6 H12.5 Z" fill="#fff" stroke="#0007" stroke-width="0.3" style="display:none"/></svg>
       <span id="battpct">--%</span>
     </div>
@@ -524,6 +524,16 @@ input[type=range]{width:150px; accent-color:var(--me-accent);}
       <p class="note">O candeeiro liga-se à rede guardada mais forte. Se não encontrar nenhuma, cria a rede "Candeeiro-<span id="apName">…</span>" (senha <b>candeeiro</b>): liga o telemóvel a ela e abre <b>192.168.4.1</b> para escolher o WiFi novo.</p>
     </div>
 
+    <div class="card" id="battCard" hidden>
+      <span class="label">Bateria</span>
+      <div class="battbig"><b id="bEst">—</b><span id="bEstSub"></span></div>
+      <div class="row"><span class="lbl">Sem USB há</span><span class="val" id="bSince">—</span></div>
+      <div class="row"><span class="lbl">Uma carga completa dura</span><span class="val" id="bFull">—</span></div>
+      <span class="label" style="margin-top:12px">Últimas cargas</span>
+      <div id="bHist" class="bhist"></div>
+      <p class="note">Cada vez que tiras o USB o candeeiro começa a contar até voltares a ligá-lo. Com isso calcula quanto gasta por hora e quanto tempo falta. A estimativa fica certa depois da primeira carga completa. Com a luz mais forte gasta mais, por isso o valor muda com o uso.</p>
+    </div>
+
     <div class="card">
       <span class="label">Atualizações</span>
       <div class="row"><span class="lbl">Versão instalada</span><span class="val" id="fwVer">—</span></div>
@@ -640,6 +650,19 @@ each('.tabbtn',function(b){b.addEventListener('click',function(){showTab(b.getAt
 /* battery */
 function setBattery(pct,chg){var f=$('battFill');var p=(pct==null)?0:Math.max(0,Math.min(100,pct));f.setAttribute('width',(p/100*20).toFixed(1));f.setAttribute('fill',pct==null?'#8a8a8e':(p<=20?'#FF3B30':(p<=50?'#FFCC00':'#34C759')));$('battBolt').style.display=chg?'block':'none';}
 
+/* battery runtime statistics (only lamps with the voltage divider send them) */
+function hrs(h){if(h==null)return '—';if(h<1)return Math.round(h*60)+' min';var r=Math.round(h*10)/10;return (r>=10?Math.round(r):String(r).replace('.',','))+' h';}
+function renderBattStats(b){var st=b.stats,card=$('battCard');card.hidden=!st;if(!st)return;
+  var e=$('bEst'),sub=$('bEstSub');
+  if(b.chg){e.textContent='A carregar';e.className='';sub.textContent='';}
+  else if(st.est!=null){e.textContent='Restam ~'+hrs(st.est);e.className=st.est<3?'low':'';sub.textContent=st.est<3?'carrega em breve':'';}
+  else{e.textContent='A aprender…';e.className='';sub.textContent='precisa de mais 1 h na bateria';}
+  $('bSince').textContent=st.since?(ago(st.since).replace('há ','')+' · gastou '+(st.used||0)+'%'):'—';
+  $('bFull').textContent=st.full!=null?'~'+hrs(st.full):'ainda sem dados';
+  $('bHist').innerHTML=(st.hist||[]).slice().reverse().map(function(x){var d=new Date(x[0]*1000);
+    return '<div><span>'+d.getDate()+'/'+(d.getMonth()+1)+' · '+hrs(x[1])+'</span><span>'+x[2]+'% gastos</span></div>';}).join('')||'<p class="note">Ainda nenhuma. Aparece aqui quando voltares a ligar o USB.</p>';}
+$('battBtn').addEventListener('click',function(){if($('battCard').hidden)return;showTab('settings');setTimeout(function(){$('battCard').scrollIntoView({block:'start',behavior:'smooth'});},60);});
+
 /* ── the lamp drawing: every change is tweened ── */
 var OFF_C=[232,224,210];
 var show={c:[255,140,46],lvl:0}, target={c:[255,140,46],lvl:0}, pulse=0, pulseC=null;
@@ -694,6 +717,7 @@ function applyState(s){STATE=s;
   var b=s.batt||{};$('battpct').textContent=(b.pct==null?'--':b.pct)+'%';setBattery(b.pct,b.chg);
   $('infoBatt').textContent=b.v!=null?(b.v.toFixed(2).replace('.',',')+' V · '+b.pct+'%'+(b.chg?' · USB':'')):(b.pct!=null?b.pct+'% (sem tensão)':'sem leitura');
   $('infoDev').textContent=s.dev||'código antigo';
+  renderBattStats(b);
   var L=s.local||{},p=s.partner||{};
   $('cTemp').textContent=(L.t==null?'--':(Math.round(L.t*10)/10).toString().replace('.',','));$('cHum').textContent=(L.h==null?'--':Math.round(L.h));
   $('cTmin').textContent=(L.tmin==null?'--':Math.round(L.tmin));$('cTmax').textContent=(L.tmax==null?'--':Math.round(L.tmax));$('cTrend').textContent=arrow(L.tt||0);
