@@ -335,6 +335,9 @@ html,body{overflow-x:hidden}
 [hidden]{display:none!important}
 .row:has(.times){flex-wrap:wrap;row-gap:8px}.times{margin-left:auto;flex-wrap:nowrap}.times input{width:auto;min-width:0;padding:8px}
 .fxchips{flex-wrap:wrap}.fxchips button.sel{background:var(--me-accent);color:#fff;border-color:var(--me-accent)}
+.lowbatt.offline{background:rgba(142,142,147,.16);color:var(--text2)}
+.lastg{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14px;color:var(--text2)}.lastg b{color:var(--text)}
+.btnmap .grp.now{color:var(--me-accent)}
 .lowbatt{margin:0 0 12px;padding:12px 16px;border-radius:14px;background:rgba(255,59,48,.12);color:#FF3B30;font-weight:600;font-size:14px}
 .wakecard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer}.wakecard .ti{font-size:22px}
 .wakecard .ptext{flex:1;display:flex;flex-direction:column;min-width:0}.wakecard .ptext span{color:var(--text2);font-size:14px}
@@ -361,6 +364,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
   <!-- ── Luz ─────────────────────────────── -->
   <section class="tab active" id="tab-light">
     <div class="lowbatt" id="lowBatt" hidden role="alert"></div>
+    <div class="lowbatt offline" id="lampOff" hidden role="status"></div>
     <button class="lampstage" id="lampStage" type="button" aria-label="Ligar ou desligar a luz">
       <svg id="lampsvg" viewBox="0 -30 400 460" aria-hidden="true">
         <defs>
@@ -473,6 +477,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <span class="label">Botão do candeeiro</span>
       <div class="row"><span class="lbl">Ações diferentes com a luz acesa e apagada</span>
         <label class="switch"><input type="checkbox" id="btnSplit"><span class="track"></span></label></div>
+      <p class="lastg" id="lastG">Ainda não carregaste no botão desde que o candeeiro ligou.</p>
       <div id="btnMap"></div>
       <div class="row"><span class="lbl">1 toque responde a um coração</span>
         <label class="switch"><input type="checkbox" id="btnReply"><span class="track"></span></label></div>
@@ -686,10 +691,16 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){r
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
 function base(){return 'heartbeat/'+(cfg.who||'a');}
 function toast(t){var el=$('toast');if(!el)return;el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show');},2200);}
-function cmd(obj){if(!connected){toast('Sem ligação');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});return true;}
+var lastFromLamp=0, ackTimer=null, lightEditT=0, editT={}, confLight={on:false,mode:''};
+function cmd(obj){if(!connected){toast('Sem ligação ao servidor');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});
+  /* the lamp answers every command within ~2 s (state, light or chat); no answer = something is stuck */
+  var sent=Date.now();clearTimeout(ackTimer);
+  ackTimer=setTimeout(function(){if(lastFromLamp<sent){toast('O candeeiro não respondeu. A religar…');lightEditT=0;STATE.light=JSON.parse(JSON.stringify(confLight));lampFromState();connect();}},5000);
+  return true;}
+function heard(){lastFromLamp=Date.now();}
 /* settings changes are merged and sent 300 ms after the last one */
 var _pend={},_pt;
-function pushExtra(o){for(var k in o){if(k==='btn'&&_pend.btn){var b=_pend.btn;for(var st in o.btn){if(typeof o.btn[st]==='object'){b[st]=b[st]||{};for(var sl in o.btn[st])b[st][sl]=o.btn[st][sl];}else b[st]=o.btn[st];}}else _pend[k]=o[k];}
+function pushExtra(o){for(var k0 in o)editT[k0]=Date.now();for(var k in o){if(k==='btn'&&_pend.btn){var b=_pend.btn;for(var st in o.btn){if(typeof o.btn[st]==='object'){b[st]=b[st]||{};for(var sl in o.btn[st])b[st][sl]=o.btn[st][sl];}else b[st]=o.btn[st];}}else _pend[k]=o[k];}
   clearTimeout(_pt);_pt=setTimeout(function(){if(cmd({settings:_pend}))_pend={};},300);}
 
 /* accent colours */
@@ -795,8 +806,9 @@ function renderLamp(){
 function tick(){var k=0.12;show.lvl+=(target.lvl-show.lvl)*k;show.c=show.c.map(function(v,i){return v+(target.c[i]-v)*k;});pulse*=0.93;renderLamp();requestAnimationFrame(tick);}
 function heartPulse(colorHex){pulseC=rgb(colorHex||CFG.youA);[0,380].forEach(function(t){setTimeout(function(){pulse=0.75;},t);});}
 var lampOn=false, lampMode='';
-function lampFromState(){var st=S||{}, li=STATE.light||{};
+function lampFromState(){var st=S||{}, li=STATE.light||{}, was=lampOn;
   lampOn=!!li.on;lampMode=li.mode||'';
+  if(was!==lampOn&&!$('btnMap').contains(document.activeElement))renderBtnMap();
   var col=st.light_color||'#ff8c2e', b=(st.brightness||60)/100;
   if(MODES[lampMode]){col=MODES[lampMode][0];b=MODES[lampMode][1]/100;}
   if(lampMode==='boa noite'){var d=favByName('Dormir');col=d?d.c:'#ff6a1a';b=((d&&d.b)||20)/100;}
@@ -808,12 +820,12 @@ function lampFromState(){var st=S||{}, li=STATE.light||{};
   each('#favRow .fav[data-c]',function(e){e.classList.toggle('sel',lampOn&&!lampMode&&e.getAttribute('data-c').toLowerCase()===String(col).toLowerCase());});}
 /* tiny message the lamp sends right after any light change (button, app, timer...) */
 var LIVE={};
-function applyLight(d){LIVE=d||{};STATE.light=STATE.light||{};STATE.light.on=!!d.on;STATE.light.mode=d.m||'';
+function applyLight(d){lightEditT=0;LIVE=d||{};confLight={on:!!d.on,mode:d.m||''};STATE.light=STATE.light||{};STATE.light.on=!!d.on;STATE.light.mode=d.m||'';
   if(d.c)S.light_color=d.c;if(d.b)S.brightness=d.b;if(d.e)S.effect=d.e;
   if(document.activeElement!==$('lampBright')&&d.b){$('lampBright').value=d.b;$('lampBrightVal').textContent=d.b+'%';}
   $('tEffectL').textContent=fxName(S.effect);if(document.activeElement!==$('xEffect'))$('xEffect').value=S.effect||'none';markFx();
   lampFromState();}
-$('lampStage').addEventListener('click',function(){if(!cmd({action:'light_toggle'}))return;lampOn=!lampOn;target.lvl=lampOn?Math.max(0.08,($('lampBright').value|0)/100):0;
+$('lampStage').addEventListener('click',function(){if(!cmd({action:'light_toggle'}))return;lampOn=!lampOn;lightEditT=Date.now();STATE.light=STATE.light||{};STATE.light.on=lampOn;STATE.light.mode='';target.lvl=lampOn?Math.max(0.08,($('lampBright').value|0)/100):0;
   $('lampLbl').textContent=lampOn?'A acender…':'A apagar…';});
 $('lampBright').addEventListener('input',function(){var v=this.value|0;$('lampBrightVal').textContent=v+'%';if(lampOn)target.lvl=Math.max(0.08,v/100);S.brightness=v;pushExtra({brightness:v});});
 
@@ -833,7 +845,8 @@ function renderFavRow(){var r=$('favRow');var h=favs().map(function(f){return '<
 /* ── state → UI ── */
 function arrow(v){return v>0?'↑':(v<0?'↓':'');}
 function fmtUp(s){if(s==null)return '—';var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=24?(Math.floor(h/24)+' d '+(h%24)+' h'):(h?h+' h '+m+' min':m+' min');}
-function applyState(s){STATE=s;
+function applyState(s){if(s.light&&Date.now()-lightEditT>=3000)confLight={on:!!s.light.on,mode:s.light.mode||''};
+  if(Date.now()-lightEditT<3000&&STATE.light){s.light=STATE.light;}STATE=s;
   if(s.you){each('.you-name',function(e){e.textContent=s.you;});$('hdrYou').textContent=s.you;}
   if(s.me)$('hdrMe').textContent=s.me;
   var b=s.batt||{};$('battpct').textContent=(b.pct==null?'--':b.pct)+'%';setBattery(b.pct,b.chg);
@@ -848,7 +861,7 @@ function applyState(s){STATE=s;
   $('cTmin').textContent=(L.tmin==null?'--':Math.round(L.tmin));$('cTmax').textContent=(L.tmax==null?'--':Math.round(L.tmax));$('cTrend').textContent=arrow(L.tt||0);
   $('pTemp').textContent=(p.t==null?'--':(Math.round(p.t*10)/10).toString().replace('.',','));$('pHum').textContent=(p.h==null?'--':Math.round(p.h));
   if(s.log)$('log').innerHTML=s.log.map(esc).join('<br>');
-  if(s.settings){S=s.settings;if(!settingsFilled){fillSettings(S);settingsFilled=true;}renderLive();}
+  if(s.settings){var now=Date.now();for(var ek in editT){if(now-editT[ek]<5000&&S[ek]!==undefined)s.settings[ek]=S[ek];}S=s.settings;if(!settingsFilled){fillSettings(S);settingsFilled=true;}renderLive();}
   /* partner */
   var pd=$('pDot'),txt;
   if(s.partner_sleep){pd.className='pdot sleep';txt='A dormir (desligado)';}
@@ -877,6 +890,7 @@ function lastFromThem(){for(var i=MSGS.length-1;i>=0;i--)if(MSGS[i].who==='them'
 /* live controls (not form fields being edited) */
 function renderLive(){
   if(document.activeElement!==$('lampBright')){$('lampBright').value=S.brightness||60;$('lampBrightVal').textContent=(S.brightness||60)+'%';}
+  renderLastGesture();
   $('btnSplit').checked=!S.btn||S.btn.split!==false;$('btnReply').checked=S.btn_reply!==false;
   $('xScreenOn').checked=S.screen_on!==false;$('xScreenAuto').value=String(S.screen_auto||0);
   if(S.wake){W=JSON.parse(JSON.stringify(S.wake));}renderWakeSet();$('xTogether').checked=!!S.together;
@@ -902,9 +916,15 @@ function actOptions(slot,cur){var o=[];if(slot==='th'||slot==='h')o.push('bright
   if(cur&&o.indexOf(cur)<0)o.push(cur);o.push('__scene');
   return o.map(function(a){return '<option value="'+esc(a)+'"'+(a===cur?' selected':'')+'>'+esc(a==='__scene'?'Cena do Home Assistant…':actLabel(a))+'</option>';}).join('');}
 function mapOf(st){var m=(S.btn||{})[st]||{};var r={};SLOTS.forEach(function(s){r[s[0]]=m[s[0]]||DEF[st][s[0]];});return r;}
+var SLOTN={'1':'1 toque','2':'2 toques','3':'3 toques','4':'4 toques',th:'Toque + manter',h:'Manter'};
+var CTX={'ver chamada':'parar a chamada','adiar despertar':'adiar o despertar','parar despertar':'parar o despertar','responder com coracao':'responder com um coração'};
+function renderLastGesture(){var g=STATE.gesture,el=$('lastG');if(!el)return;
+  if(!g){el.textContent='Ainda não carregaste no botão desde que o candeeiro ligou.';return;}
+  el.innerHTML='Último gesto: <b>'+esc(SLOTN[g.g]||g.g)+'</b> com a luz '+(g.s==='on'?'acesa':'apagada')+' → <b>'+esc(CTX[g.a]||actLabel(g.a))+'</b> · '+esc(ago(g.t));}
 function renderBtnMap(){var split=!S.btn||S.btn.split!==false, h='';
   (split?[['off','Com a luz apagada'],['on','Com a luz acesa']]:[['on','Sempre']]).forEach(function(g){var m=mapOf(g[0]);
-    h+='<div class="grp">'+g[1]+'</div>';
+    var nowSt=lampOn?'on':'off', isNow=split&&g[0]===nowSt;
+    h+='<div class="grp'+(isNow?' now':'')+'">'+g[1]+(isNow?' · agora':'')+'</div>';
     SLOTS.forEach(function(s){h+='<div class="row"><span class="lbl">'+s[1]+'</span><select data-st="'+g[0]+'" data-slot="'+s[0]+'">'+actOptions(s[0],m[s[0]])+'</select></div>';});});
   $('btnMap').className='btnmap';$('btnMap').innerHTML=h;
   each('#btnMap select',function(sel){sel.addEventListener('change',function(){var v=sel.value,st=sel.getAttribute('data-st'),sl=sel.getAttribute('data-slot');
@@ -971,9 +991,10 @@ $('reboot').addEventListener('click',function(){var b=this;if(Date.now()-_rbArm>
 /* ── Luz tab: partner heart, climate chart, tiles ── */
 $('pHeart').addEventListener('click',function(){if(sendMsg('')){heartPulse(CFG.meA);toast('Coração enviado');}});
 $('climateCards').addEventListener('click',function(){var m=$('climateMore');m.hidden=!m.hidden;if(!m.hidden)drawChart(HIST[curRange]);});
-$('tTimer').addEventListener('click',function(){$('fxChoices').hidden=true;$('timerChoices').hidden=!$('timerChoices').hidden;});
+function reveal(el){if(!el.hidden)setTimeout(function(){el.scrollIntoView({block:'nearest',behavior:'smooth'});},30);}
+$('tTimer').addEventListener('click',function(){$('fxChoices').hidden=true;$('timerChoices').hidden=!$('timerChoices').hidden;reveal($('timerChoices'));});
 each('#timerChoices button',function(b){b.addEventListener('click',function(){var m=b.getAttribute('data-m');if(cmd({action:'timer:'+m}))toast(m==='0'?'Temporizador cancelado':'A luz apaga daqui a '+m+' min');$('timerChoices').hidden=true;});});
-$('tEffect').addEventListener('click',function(){$('timerChoices').hidden=true;var c=$('fxChoices');c.hidden=!c.hidden;markFx();});
+$('tEffect').addEventListener('click',function(){$('timerChoices').hidden=true;var c=$('fxChoices');c.hidden=!c.hidden;markFx();reveal(c);});
 function markFx(){each('#fxChoices button',function(b){b.classList.toggle('sel',b.getAttribute('data-fx')===(S.effect||'none'));});}
 each('#fxChoices button',function(b){b.addEventListener('click',function(){var e=b.getAttribute('data-fx');S.effect=e;$('xEffect').value=e;$('tEffectL').textContent=fxName(e);markFx();pushExtra({effect:e});
   $('fxChoices').hidden=true;if(!lampOn&&e!=='none')toast('O efeito aparece quando a luz estiver acesa');});});
@@ -1091,16 +1112,32 @@ function connect(){
   if(typeof mqtt==='undefined'){setDot('bad');toast('Sem biblioteca MQTT');return;}
   var url='wss://'+cfg.host+':'+(cfg.port||8884)+'/mqtt';setDot('warn');
   client=mqtt.connect(url,{username:cfg.user,password:cfg.pass,clientId:'app_'+(cfg.who||'a')+'_'+Math.random().toString(16).slice(2,8),protocolVersion:4,clean:true,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
-  client.on('connect',function(){connected=true;setDot('ok');client.subscribe(base()+'/state',{qos:0});client.subscribe(base()+'/chat',{qos:0});client.subscribe(base()+'/history',{qos:0});client.subscribe(base()+'/light',{qos:0});});
+  client.on('connect',function(){connected=true;setDot('ok');client.subscribe(base()+'/state',{qos:0});client.subscribe(base()+'/chat',{qos:0});client.subscribe(base()+'/history',{qos:0});client.subscribe(base()+'/light',{qos:0});client.subscribe(base()+'/presence',{qos:0});});
   client.on('reconnect',function(){connected=false;setDot('warn');});
   client.on('offline',function(){connected=false;setDot('bad');});
   client.on('error',function(){connected=false;setDot('bad');});
   client.on('message',function(topic,payload){var d;try{d=JSON.parse(payload.toString());}catch(e){return;}
+    if(topic===base()+'/presence'){MYP=d;renderOnline();return;}
+    heard();
     if(topic===base()+'/state')applyState(d);
     else if(topic===base()+'/chat')applyChat(d);
     else if(topic===base()+'/light')applyLight(d);
     else if(topic===base()+'/history'){HIST.week=d.week;HIST.month=d.month;if(!$('climateMore').hidden)drawChart(HIST[curRange]);}});
 }
+/* is my own lamp there? (its "presence" message; the server sends online:0 itself when it drops) */
+var MYP=null;
+function renderOnline(){var b=$('lampOff'),t='';
+  if(connected&&MYP){if(MYP.sleep)t='O candeeiro está desligado (sono profundo). Carrega no botão dele para ligar.';
+    else if(!MYP.online)t='O candeeiro está sem ligação à internet. Os comandos ficam sem efeito até ele voltar.';}
+  if(connected&&!t&&lastFromLamp&&Date.now()-lastFromLamp>45000)t='Sem notícias do candeeiro há '+Math.round((Date.now()-lastFromLamp)/1000)+' s.';
+  b.hidden=!t;b.textContent=t;}
+setInterval(renderOnline,5000);
+/* iPhone: the connection dies while the app is in the background; reconnect at once when it comes back */
+var hiddenAt=0;
+document.addEventListener('visibilitychange',function(){if(document.hidden){hiddenAt=Date.now();return;}
+  if(hiddenAt&&Date.now()-hiddenAt>3000&&complete())connect();hiddenAt=0;});
+window.addEventListener('pageshow',function(e){if(e.persisted&&complete())connect();});
+window.addEventListener('online',function(){if(complete())connect();});
 function fillConn(){$('cwho').value=cfg.who||'a';$('chost').value=cfg.host||'';$('cport').value=cfg.port||8884;$('cuser').value=cfg.user||'';$('cpass').value=cfg.pass||'';}
 function readConn(){return {who:$('cwho').value,host:$('chost').value.trim().replace(/^wss?:\/\//,'').replace(/\/.*$/,''),port:parseInt($('cport').value,10)||8884,user:$('cuser').value.trim(),pass:$('cpass').value};}
 function commitConn(){var c=readConn();cfg.who=c.who;cfg.host=c.host;cfg.port=c.port;cfg.user=c.user;cfg.pass=c.pass;save();settingsFilled=false;applyIdentity();connect();if(complete())toast('A ligar…');}
