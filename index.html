@@ -1112,24 +1112,27 @@ function connect(){
   if(typeof mqtt==='undefined'){setDot('bad');toast('Sem biblioteca MQTT');return;}
   var url='wss://'+cfg.host+':'+(cfg.port||8884)+'/mqtt';setDot('warn');
   client=mqtt.connect(url,{username:cfg.user,password:cfg.pass,clientId:'app_'+(cfg.who||'a')+'_'+Math.random().toString(16).slice(2,8),protocolVersion:4,clean:true,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
-  client.on('connect',function(){connected=true;setDot('ok');client.subscribe(base()+'/state',{qos:0});client.subscribe(base()+'/chat',{qos:0});client.subscribe(base()+'/history',{qos:0});client.subscribe(base()+'/light',{qos:0});client.subscribe(base()+'/presence',{qos:0});});
+  client.on('connect',function(){connected=true;connectedAt=Date.now();setDot('ok');client.subscribe(base()+'/state',{qos:0});client.subscribe(base()+'/chat',{qos:0});client.subscribe(base()+'/history',{qos:0});client.subscribe(base()+'/light',{qos:0});client.subscribe(base()+'/presence',{qos:0});});
   client.on('reconnect',function(){connected=false;setDot('warn');});
   client.on('offline',function(){connected=false;setDot('bad');});
   client.on('error',function(){connected=false;setDot('bad');});
-  client.on('message',function(topic,payload){var d;try{d=JSON.parse(payload.toString());}catch(e){return;}
+  client.on('message',function(topic,payload,packet){var d;try{d=JSON.parse(payload.toString());}catch(e){return;}
     if(topic===base()+'/presence'){MYP=d;renderOnline();return;}
-    heard();
+    if(!(packet&&packet.retain))heard();   /* a stored (retained) copy is old news, not a sign of life */
     if(topic===base()+'/state')applyState(d);
     else if(topic===base()+'/chat')applyChat(d);
     else if(topic===base()+'/light')applyLight(d);
     else if(topic===base()+'/history'){HIST.week=d.week;HIST.month=d.month;if(!$('climateMore').hidden)drawChart(HIST[curRange]);}});
 }
 /* is my own lamp there? (its "presence" message; the server sends online:0 itself when it drops) */
-var MYP=null;
-function renderOnline(){var b=$('lampOff'),t='';
-  if(connected&&MYP){if(MYP.sleep)t='O candeeiro está desligado (sono profundo). Carrega no botão dele para ligar.';
-    else if(!MYP.online)t='O candeeiro está sem ligação à internet. Os comandos ficam sem efeito até ele voltar.';}
-  if(connected&&!t&&lastFromLamp&&Date.now()-lastFromLamp>45000)t='Sem notícias do candeeiro há '+Math.round((Date.now()-lastFromLamp)/1000)+' s.';
+var MYP=null, connectedAt=0;
+/* The lamp sends news at least every 15 s while online. Its "presence" message alone is not
+   trusted: after a reconnect the server can store an old "offline" from the previous connection. */
+function renderOnline(){var b=$('lampOff'),t='',now=Date.now();
+  var silent=connected&&now-connectedAt>20000&&now-lastFromLamp>30000;
+  if(silent){
+    if(MYP&&MYP.sleep)t='O candeeiro está desligado (sono profundo). Carrega no botão dele para ligar.';
+    else t='O candeeiro não está a responder'+(lastFromLamp?' há '+(now-lastFromLamp<60000?Math.round((now-lastFromLamp)/1000)+' s':Math.round((now-lastFromLamp)/60000)+' min'):'')+'. Pode estar sem internet ou desligado.';}
   b.hidden=!t;b.textContent=t;}
 setInterval(renderOnline,5000);
 /* iPhone: the connection dies while the app is in the background; reconnect at once when it comes back */
