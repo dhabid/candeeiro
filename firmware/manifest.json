@@ -3,12 +3,12 @@
  "files": [
   {
    "p": "lamp.mpy",
-   "sha": "e8f79dc1449532c3fb3cf76314994aa2089ccaf581333852b38ac45296251338",
-   "n": 42156
+   "sha": "0b5fe656926adf52ef04ef7937c5c4fa648fa7e7cf986e7bc1b7e97e1148eafc",
+   "n": 44780
   },
   {
    "p": "buttons.mpy",
-   "sha": "c4aec4b7651c049b4a80b8186a14eaaf75d5adcbc37664f8ec2d158fb44aff81",
+   "sha": "ca6b388b339bb9501e812705988328a433118379ae8f881a830339f620eacfc1",
    "n": 1688
   },
   {
