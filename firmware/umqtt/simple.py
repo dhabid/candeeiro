@@ -66,12 +66,15 @@ class MQTTClient:
         out.extend(remaining)
         self._write_all(out)
 
-    def _write_all(self, data, chunk=512, limit_ms=6000):
+    def _write_all(self, data, chunk=512, limit_ms=6000, gap_ms=60):
         """Write every byte. A TLS socket on the Pico may take only part of a
         large write (or stall while lwIP's buffer is full); the old single
         write() silently dropped the rest, which desynced the MQTT stream.
         Small chunks also keep each TLS record small. CONNECT (< 512 bytes)
-        still goes out in one write, which HiveMQ needs."""
+        still goes out in one write, which HiveMQ needs.
+        The short pause between chunks stops lwIP from merging them into
+        full-size 1460-byte segments: some home networks silently drop those
+        (MTU black hole) while smaller packets get through."""
         mv = memoryview(data)
         n = 0
         t0 = time.ticks_ms()
@@ -83,6 +86,8 @@ class MQTTClient:
                 time.sleep_ms(5)
                 continue
             n += w
+            if n < len(mv):
+                time.sleep_ms(gap_ms)
 
     def set_callback(self, f):
         self.cb = f
@@ -107,6 +112,11 @@ class MQTTClient:
             pass
         addr = socket.getaddrinfo(self.server, self.port)[0][-1]
         self.sock.connect(addr)
+        try:
+            # send each chunk as its own (small) segment, if this MicroPython allows it
+            self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except Exception:
+            pass
         if self.ssl:
             import ssl
             # HiveMQ Cloud (and other multi-tenant TLS frontends) use SNI to
