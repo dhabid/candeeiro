@@ -1,0 +1,122 @@
+
+<div class="app">
+  <div class="appbar">
+    <button id="gear" class="iconbtn" aria-label="Definições">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    <div class="title"><span id="hdrMe"></span><span class="arrow">&#8594;</span><span id="hdrYou"></span></div>
+    <div class="batt">
+      <svg width="28" height="14" viewBox="0 0 28 14"><rect x="1" y="2" width="22" height="10" rx="3" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><rect id="battFill" x="2.5" y="3.5" width="0" height="7" rx="1.5" fill="#34C759"/><rect x="24.5" y="5" width="2" height="4" rx="1" fill="currentColor" fill-opacity="0.4"/><path id="battBolt" d="M13 3 L10 8 H12 L11 11 L15 6 H12.5 Z" fill="#fff" stroke="#0007" stroke-width="0.3" style="display:none"/></svg>
+      <span id="battpct">--%</span>
+    </div>
+  </div>
+
+  <section class="tab active" id="tab-home">
+    <div class="card">
+      <span class="label">Mensagem para <span class="you-name"></span></span>
+      <textarea id="msg" placeholder="Escreve algo..."></textarea>
+      <button id="sendbtn" class="btn">Enviar</button>
+    </div>
+    <div class="card partner">
+      <span class="label">Último de <span class="you-name"></span></span>
+      <p class="msg" id="homeLast">Ainda sem mensagens</p>
+      <div class="env-pill" id="homeEnv" style="display:none"></div>
+    </div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="tab" id="tab-climate">
+    <div class="card weather-card">
+      <span class="label">O teu quarto</span>
+      <div class="big-temp"><span id="cTemp">--</span><span class="deg">&#176;</span></div>
+      <div class="sub-metrics"><span id="cHum">--</span>% humidade</div>
+      <div class="minmax">
+        <span class="trend" id="cTrend">&#8594;</span>
+        <span>Mín:&nbsp;<b id="cTmin">--</b>&#176;</span>
+        <span>Máx:&nbsp;<b id="cTmax">--</b>&#176;</span>
+      </div>
+    </div>
+    <div class="card partner small-weather">
+      <span class="label">Quarto de <span class="you-name"></span></span>
+      <div class="pw-row"><span id="pTemp">--</span>&#176; &#183; <span id="pHum">--</span>%</div>
+    </div>
+    <div class="card">
+      <div class="seg" id="rangeSeg">
+        <button data-range="week" class="active">Semana</button>
+        <button data-range="month">Mês</button>
+      </div>
+      <div class="chart-legend"><span class="lg lg-t">Temp</span><span class="lg lg-h">Humidade</span></div>
+      <div class="chart" id="chart"><div class="empty">A carregar...</div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-chat">
+    <div class="card stats-card">
+      <div><div class="stat-n" id="stBeats">0</div><div class="stat-l">Esta semana</div></div>
+      <div><div class="stat-n" id="stStreak">0</div><div class="stat-l">Dias seguidos</div></div>
+      <div><div class="stat-n" id="stLongest">0</div><div class="stat-l">Recorde</div></div>
+    </div>
+    <div class="chat" id="chat"><div class="empty">A carregar...</div></div>
+  </section>
+
+  <div class="composer" id="composer">
+    <input type="text" id="chatInput" placeholder="Mensagem" enterkeyhint="send" autocomplete="off">
+    <button class="send-round" id="chatSend" aria-label="Enviar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+    </button>
+  </div>
+
+  <nav class="tabbar">
+    <button class="tabbtn active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+      <span>Início</span>
+    </button>
+    <button class="tabbtn" data-tab="climate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0z"/><circle cx="12" cy="17" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <span>Clima</span>
+    </button>
+    <button class="tabbtn" data-tab="chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.4-4A7.5 7.5 0 1 1 20 11.5z"/></svg>
+      <span>Conversa</span>
+    </button>
+  </nav>
+
+  <div class="sheet" id="sheet">
+    <div class="sheet-backdrop" id="sheetBack"></div>
+    <div class="sheet-card">
+      <div class="sheet-head"><h2>Definições</h2><button class="done" id="sheetClose">Concluído</button></div>
+      <form id="setform">
+        <div class="card">
+          <span class="label">Aspeto</span>
+          <div class="row"><span class="lbl">Cor de destaque</span>
+            <input type="color" name="accent" id="accentInput" value="#FF2D55"></div>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div class="card">
+          <span class="label">Luz</span>
+          <div class="row"><span class="lbl">Luz ligada</span>
+            <label class="switch"><input type="checkbox" name="light_enabled"><span class="track"></span></label></div>
+          <div class="row"><span class="lbl">Cor</span><input type="color" name="light_color" value="#ff2d55"></div>
+          <div class="row"><span class="lbl">Desligar à noite</span>
+            <label class="switch"><input type="checkbox" name="light_offnight"><span class="track"></span></label></div>
+          <div class="row"><span class="lbl">Horário</span>
+            <span class="times"><input type="time" name="light_start" value="23:00">&#8594;<input type="time" name="light_end" value="07:00"></span></div>
+        </div>
+        <div class="card">
+          <span class="label">Batida</span>
+          <div class="row"><span class="lbl">Cor enviada a <span class="you-name"></span></span>
+            <input type="color" name="pulse_color" value="#ff2d55"></div>
+        </div>
+        <div class="card">
+          <span class="label">Relógio e ecrã</span>
+          <div class="row"><span class="lbl">Fuso horário</span><select name="tz" id="tz"></select></div>
+          <div class="row"><span class="lbl">Ecrã dorme à noite</span>
+            <label class="switch"><input type="checkbox" name="sleep_enabled"><span class="track"></span></label></div>
+          <div class="row"><span class="lbl">Horas de descanso</span>
+            <span class="times"><input type="time" name="sleep_start" value="00:00">&#8594;<input type="time" name="sleep_end" value="08:00"></span></div>
+          <p class="hint">As alterações aplicam-se de imediato</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

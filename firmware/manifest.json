@@ -1,0 +1,59 @@
+{
+ "version": "2026.12.10",
+ "files": [
+  {
+   "p": "lamp.mpy",
+   "sha": "6f2594dceb418782ae37a0d1cecf34c29b13f2eb114ff2a98d63281efbc4de97",
+   "n": 42117
+  },
+  {
+   "p": "buttons.mpy",
+   "sha": "c4aec4b7651c049b4a80b8186a14eaaf75d5adcbc37664f8ec2d158fb44aff81",
+   "n": 1688
+  },
+  {
+   "p": "ota.py",
+   "sha": "f0381f6199f7c3c82e74d20aa31d51147ee861b81cdb87e64268d350a4241523",
+   "n": 7945
+  },
+  {
+   "p": "wifisetup.py",
+   "sha": "25859e53248eb73bc42e14f6bde1880fb6e4f0161fea9fb996d469d77b97e91b",
+   "n": 5911
+  },
+  {
+   "p": "ssd1306.py",
+   "sha": "b9f5331c75297774bced61bdfd12c37d4363336d064d7cf58967c88d807efbe5",
+   "n": 4922
+  },
+  {
+   "p": "umqtt/__init__.py",
+   "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "n": 0
+  },
+  {
+   "p": "umqtt/simple.py",
+   "sha": "acb6af6d5370e57655f2f94879082515a50432809929826c0f36ab62084ef871",
+   "n": 7717
+  },
+  {
+   "p": "web/style.css",
+   "sha": "7e6b9a78b1e8a1017fba6d709b321e569cd78907b750b693166b9ae7968729ee",
+   "n": 11662
+  },
+  {
+   "p": "web/body.html",
+   "sha": "6121c0a73ca20da03ed2f3e1f2487165081d686d2e8d45b71050ad5e4428644f",
+   "n": 7460
+  },
+  {
+   "p": "web/app.js",
+   "sha": "05fc42cb64e79770d905ed30f5fdd78241b6a468b91d03863e998892644f9f25",
+   "n": 10411
+  }
+ ],
+ "remove": [
+  "lamp.py",
+  "buttons.py"
+ ]
+}
