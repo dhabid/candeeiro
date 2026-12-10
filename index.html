@@ -588,10 +588,11 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
     <div class="card">
       <span class="label">Atualizações</span>
       <div class="row"><span class="lbl">Versão instalada</span><span class="val" id="fwVer">—</span></div>
+      <div class="row"><span class="lbl">No GitHub</span><span class="val" id="fwRemote">—</span></div>
       <div class="row"><span class="lbl">Estado</span><span class="val" id="fwStatus">—</span></div>
       <button class="btn secondary" id="otaCheck" type="button">Procurar atualização</button>
       <button class="btn secondary" id="otaInstall" type="button">Instalar atualização</button>
-      <p class="note">O candeeiro descarrega a versão nova do GitHub, confirma que chegou completa e reinicia. Se não arrancar bem, volta sozinho à versão anterior. Não o desligues durante a atualização (cerca de 1 minuto).</p>
+      <p class="note">A app vê no GitHub se há versão nova. Ao instalar, o candeeiro reinicia e descarrega-a logo no arranque, com a memória livre. O anel enche a azul, fica verde no fim e o candeeiro reinicia outra vez com a versão nova. Se piscar a vermelho, não conseguiu e arranca com a versão que tinha (o motivo aparece em Estado). Se a versão nova não arrancar bem, volta sozinho à anterior. Não o desligues durante a atualização (cerca de 1 minuto).</p>
     </div>
 
     <div class="card">
@@ -692,7 +693,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
 function base(){return 'heartbeat/'+(cfg.who||'a');}
 function toast(t){var el=$('toast');if(!el)return;el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('show');},2200);}
 var lastFromLamp=0, ackTimer=null, lightEditT=0, editT={}, confLight={on:false,mode:''};
-function cmd(obj){if(!connected){toast('Sem ligação ao servidor');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});
+function cmd(obj,noAck){if(!connected){toast('Sem ligação ao servidor');return false;}client.publish(base()+'/cmd',JSON.stringify(obj),{qos:1});
+  if(noAck)return true;
   /* the lamp answers every command within ~2 s (state, light or chat); no answer = something is stuck */
   var sent=Date.now();clearTimeout(ackTimer);
   ackTimer=setTimeout(function(){if(lastFromLamp<sent){toast('O candeeiro não respondeu. A religar…');lightEditT=0;STATE.light=JSON.parse(JSON.stringify(confLight));lampFromState();connect();}},5000);
@@ -875,7 +877,11 @@ function applyState(s){if(s.light&&Date.now()-lightEditT>=3000)confLight={on:!!s
   $('tEffectL').textContent=fxName(S.effect);
   /* diagnostics */
   var d=s.diag||{};
-  $('fwVer').textContent=d.fw||'—';$('fwStatus').textContent=d.ota||'—';
+  $('fwVer').textContent=d.fw||'—';
+  if(OTA.waiting&&d.fw){if(d.fw!==OTA.from){OTA.waiting=false;toast('Atualizado para '+d.fw);}
+    else if(Date.now()-OTA.t>240000){OTA.waiting=false;}}
+  $('fwStatus').textContent=OTA.waiting?'A instalar… o anel enche a azul e o candeeiro reinicia (cerca de 1 min)':(d.ota||'—');
+  renderRemote();
   $('dWifi').textContent=d.ssid?(d.ssid+(d.rssi!=null?' · '+d.rssi+' dBm'+(d.rssi>-60?' (bom)':(d.rssi>-75?' (razoável)':' (fraco)')):'')):'—';
   $('dIp').textContent=d.ip||'—';$('dUp').textContent=fmtUp(d.up);$('dReset').textContent=d.reset||'—';
   $('dMem').textContent=d.mem!=null?Math.round(d.mem/1024)+' kB':'—';
@@ -979,14 +985,29 @@ $('netList').addEventListener('click',function(e){var b=e.target.closest('button
 $('netAdd').addEventListener('click',function(){var s=$('netS').value.trim();if(!s){toast('Escreve o nome da rede');return;}if(cmd({wifi_add:{s:s,p:$('netP').value}})){toast('Rede guardada no candeeiro');$('netS').value='';$('netP').value='';}});
 
 /* ── updates ── */
-$('otaCheck').addEventListener('click',function(){if(cmd({ota:'check'})){$('fwStatus').textContent='A procurar…';}});
+/* updates: the app reads the version list on GitHub itself; the lamp only restarts to install */
+var OTA={remote:null,waiting:false,from:'',t:0};
+var MANIFEST='https://raw.githubusercontent.com/dhabid/candeeiro/main/firmware/manifest.json';
+function newer(a,b){return !!a&&!!b&&a>b;}
+function renderRemote(){var fw=(STATE.diag||{}).fw, r=OTA.remote;
+  $('fwRemote').textContent=r?r+(fw?(newer(r,fw)?' (mais nova)':' (já tens esta)'):''):'—';}
+function checkRemote(manual){
+  if(manual)$('fwRemote').textContent='A procurar…';
+  fetch(MANIFEST+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(function(m){OTA.remote=m.version;renderRemote();var fw=(STATE.diag||{}).fw;
+    if(manual)toast(newer(m.version,fw)?'Há uma versão nova: '+m.version:'Já tens a versão mais recente');})
+  .catch(function(e){$('fwRemote').textContent='sem ligação ao GitHub';});}
+$('otaCheck').addEventListener('click',function(){checkRemote(true);});
+setTimeout(function(){checkRemote(false);},1500);
 var _otaArm=0;$('otaInstall').addEventListener('click',function(){var b=this;if(Date.now()-_otaArm>4000){_otaArm=Date.now();b.textContent='Tocar outra vez para instalar';setTimeout(function(){if(Date.now()-_otaArm>=4000)b.textContent='Instalar atualização';},4100);return;}
-  _otaArm=0;b.textContent='Instalar atualização';if(cmd({ota:'install'})){$('fwStatus').textContent='A instalar… (não desligues)';toast('A atualizar o candeeiro');}});
+  _otaArm=0;b.textContent='Instalar atualização';
+  if(cmd({ota:'install'},true)){OTA.waiting=true;OTA.from=(STATE.diag||{}).fw||'';OTA.t=Date.now();
+    $('fwStatus').textContent='A instalar… o anel enche a azul e o candeeiro reinicia (cerca de 1 min)';toast('A atualizar o candeeiro');}});
 
 /* ── restart ── */
 var _rbArm=0;
-$('reboot').addEventListener('click',function(){var b=this;if(Date.now()-_rbArm>4000){_rbArm=Date.now();b.textContent='Tocar outra vez para reiniciar';setTimeout(function(){if(Date.now()-_rbArm>=4000)b.textContent='Reiniciar candeeiro';},4100);return;}
-  _rbArm=0;b.textContent='Reiniciar candeeiro';if(cmd({reboot:true}))toast('A reiniciar o candeeiro…');});
+$('reboot').addEventListener('click',function(){/* restarts without answering */var b=this;if(Date.now()-_rbArm>4000){_rbArm=Date.now();b.textContent='Tocar outra vez para reiniciar';setTimeout(function(){if(Date.now()-_rbArm>=4000)b.textContent='Reiniciar candeeiro';},4100);return;}
+  _rbArm=0;b.textContent='Reiniciar candeeiro';if(cmd({reboot:true},true))toast('A reiniciar o candeeiro…');});
 
 /* ── Luz tab: partner heart, climate chart, tiles ── */
 $('pHeart').addEventListener('click',function(){if(sendMsg('')){heartPulse(CFG.meA);toast('Coração enviado');}});
@@ -1130,6 +1151,7 @@ var MYP=null, connectedAt=0;
    trusted: after a reconnect the server can store an old "offline" from the previous connection. */
 function renderOnline(){var b=$('lampOff'),t='',now=Date.now();
   var silent=connected&&now-connectedAt>20000&&now-lastFromLamp>30000;
+  if(silent&&typeof OTA!=='undefined'&&OTA.waiting&&now-OTA.t<240000){t='O candeeiro está a atualizar. Volta sozinho daqui a cerca de 1 minuto.';silent=false;}
   if(silent){
     if(MYP&&MYP.sleep)t='O candeeiro está desligado (sono profundo). Carrega no botão dele para ligar.';
     else t='O candeeiro não está a responder'+(lastFromLamp?' há '+(now-lastFromLamp<60000?Math.round((now-lastFromLamp)/1000)+' s':Math.round((now-lastFromLamp)/60000)+' min'):'')+'. Pode estar sem internet ou desligado.';}
