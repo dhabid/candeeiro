@@ -337,6 +337,7 @@ html,body{overflow-x:hidden}
 .fxchips{flex-wrap:wrap}.fxchips button.sel{background:var(--me-accent);color:#fff;border-color:var(--me-accent)}
 .ti svg{width:24px;height:24px;display:block;color:var(--me-accent)}
 .mini.pref{width:auto;padding:0 10px;font-size:13px;font-weight:600;color:var(--me-accent)}.mini.pref.on{background:var(--me-accent);color:#fff}.mini.pref.armed{color:#FF9500}.netcur{color:var(--text2);font-size:13px}
+.netbad{display:block;color:#FF3B30;font-size:13px}.seenrow{display:flex;justify-content:space-between;width:100%;padding:9px 0;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:15px;text-align:left;cursor:pointer}.seenrow:last-child{border-bottom:0}
 .lowbatt.offline{background:rgba(142,142,147,.16);color:var(--text2)}
 .lastg{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14px;color:var(--text2)}.lastg b{color:var(--text)}
 .btnmap .grp.now{color:var(--me-accent)}
@@ -571,6 +572,9 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
     <div class="card">
       <span class="label">WiFi do candeeiro</span>
       <div id="netList"></div>
+      <span class="label" style="margin-top:12px">Redes que o candeeiro vê</span>
+      <div id="netSeen"></div>
+      <p class="note">São as redes de 2,4 GHz que o candeeiro encontrou ao arrancar (redes só de 5 GHz e escondidas não aparecem). Toca numa para preencher o nome.</p>
       <div class="field"><label>Nova rede</label><input id="netS" type="text" autocapitalize="off" spellcheck="false" placeholder="Nome da rede"></div>
       <div class="field"><input id="netP" type="password" placeholder="Palavra-passe"></div>
       <button class="btn secondary" id="netAdd" type="button">Guardar rede no candeeiro</button>
@@ -914,7 +918,7 @@ function applyState(s){if(s.light&&Date.now()-lightEditT>=3000)confLight={on:!!s
   $('dPm').textContent=d.pm==null?'—':(d.pm==='off'?'desligada (bom)':'LIGADA ('+d.pm+')');
   $('dLag').textContent=d.lag!=null?(d.lag+' ms'+(d.lag<150?' (bom)':(d.lag<1000?' (aceitável)':' (lento, rede?)'))):'—';
   $('dErrs').textContent=(d.errs&&d.errs.length)?d.errs.join('\n'):'Nenhum';
-  renderNets(d.nets||[],d.ssid||'',d.pref||'');
+  renderNets(d.nets||[],d.ssid||'',d.pref||'',d.tries||{});renderSeen(d.seen||[],d.nets||[]);
   $('homeNote').textContent=(s.home?'Agora: em modo casa. ':'')+'Quando os dois candeeiros estão na mesma rede WiFi, ficam em modo casa: podes apagar ou acender os dois com um gesto e cada despertar só acende o seu candeeiro.';
   lampFromState();}
 function ago(t){var m=Math.round((Date.now()/1000-t)/60);if(m<1)return 'agora';if(m<60)return 'há '+m+' min';var h=Math.round(m/60);return h<48?'há '+h+' h':'há '+Math.round(h/24)+' dias';}
@@ -1006,10 +1010,17 @@ $('xGn').addEventListener('change',function(){pushExtra({gn_follow:this.checked}
 $('xHome').addEventListener('change',function(){pushExtra({home_auto:this.checked});});
 
 /* ── lamp WiFi networks ── */
-function renderNets(nets,cur,pref){$('netList').innerHTML=nets.map(function(n){var isP=n===pref;
-  return '<div class="editrow"><span style="flex:1">'+esc(n)+(n===cur?' <span class="netcur">· ligado</span>':'')+'</span>'+
+var WHY={'password errada':'palavra-passe errada','rede nao encontrada':'não encontrada','falhou':'o router recusou a ligação'};
+function renderNets(nets,cur,pref,tries){tries=tries||{};$('netList').innerHTML=nets.map(function(n){var isP=n===pref,t=tries[n];
+  var bad=t&&t!=='ok'&&n!==cur?'<span class="netbad">'+esc(t.indexOf('nao encontrada (')===0?'não encontrada (fora de alcance, escondida ou só 5 GHz)':(WHY[t]||t))+'</span>':'';
+  return '<div class="editrow"><span style="flex:1">'+esc(n)+(n===cur?' <span class="netcur">· ligado</span>':'')+bad+'</span>'+
     '<button class="mini pref'+(isP?' on':'')+'" data-p="'+esc(n)+'" aria-pressed="'+isP+'">'+(isP?'Preferida':'Preferir')+'</button>'+
     '<button class="mini del" data-n="'+esc(n)+'" aria-label="Esquecer">✕</button></div>';}).join('')||'<p class="note">Sem informação (o candeeiro ainda não enviou).</p>';}
+/* networks the lamp can see (2.4 GHz only): tap one to fill in its exact name */
+function renderSeen(seen,saved){var el=$('netSeen');if(!el)return;
+  el.innerHTML=seen.length?seen.map(function(x){var q=x[1]>-60?'bom':(x[1]>-75?'razoável':'fraco');
+    return '<button type="button" class="seenrow" data-s="'+esc(x[0])+'"><span>'+esc(x[0])+(saved.indexOf(x[0])>=0?' <span class="netcur">· guardada</span>':'')+'</span><span class="netcur">'+x[1]+' dBm ('+q+')</span></button>';}).join(''):'<p class="note">Ainda sem procura (aparece depois do candeeiro arrancar).</p>';}
+$('netSeen').addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(!b)return;$('netS').value=b.getAttribute('data-s');$('netP').focus();toast('Escreve a palavra-passe e guarda');});
 $('netList').addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;e.stopPropagation();
   var n=b.getAttribute('data-p'),on=b.classList.contains('on');
   if(on){if(cmd({wifi_pref:''},true))toast('Sem rede preferida: usa a de sinal mais forte');return;}
