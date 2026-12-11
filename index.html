@@ -336,6 +336,7 @@ html,body{overflow-x:hidden}
 .row:has(.times){flex-wrap:wrap;row-gap:8px}.times{margin-left:auto;flex-wrap:nowrap}.times input{width:auto;min-width:0;padding:8px}
 .fxchips{flex-wrap:wrap}.fxchips button.sel{background:var(--me-accent);color:#fff;border-color:var(--me-accent)}
 .ti svg{width:24px;height:24px;display:block;color:var(--me-accent)}
+.mini.pref{width:auto;padding:0 10px;font-size:13px;font-weight:600;color:var(--me-accent)}.mini.pref.on{background:var(--me-accent);color:#fff}.mini.pref.armed{color:#FF9500}.netcur{color:var(--text2);font-size:13px}
 .lowbatt.offline{background:rgba(142,142,147,.16);color:var(--text2)}
 .lastg{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:14px;color:var(--text2)}.lastg b{color:var(--text)}
 .btnmap .grp.now{color:var(--me-accent)}
@@ -573,7 +574,7 @@ input.inl{width:auto;-webkit-appearance:none;appearance:none;font:inherit;font-s
       <div class="field"><label>Nova rede</label><input id="netS" type="text" autocapitalize="off" spellcheck="false" placeholder="Nome da rede"></div>
       <div class="field"><input id="netP" type="password" placeholder="Palavra-passe"></div>
       <button class="btn secondary" id="netAdd" type="button">Guardar rede no candeeiro</button>
-      <p class="note">O candeeiro liga-se à rede guardada mais forte. Se não encontrar nenhuma, cria a rede "Candeeiro-<span id="apName">…</span>" (senha <b>candeeiro</b>): liga o telemóvel a ela e abre <b>192.168.4.1</b> para escolher o WiFi novo.</p>
+      <p class="note">O candeeiro liga-se à rede preferida sempre que ela estiver ao alcance. Sem preferida, ou se ela falhar, usa a rede guardada mais forte. Escolher outra preferida faz o candeeiro reiniciar para mudar logo (cerca de 20 s); tocar em "Preferida" tira a preferência. Se não encontrar nenhuma rede, cria a rede "Candeeiro-<span id="apName">…</span>" (senha <b>candeeiro</b>): liga o telemóvel a ela e abre <b>192.168.4.1</b> para escolher o WiFi novo.</p>
     </div>
 
     <div class="card" id="battCard" hidden>
@@ -913,7 +914,7 @@ function applyState(s){if(s.light&&Date.now()-lightEditT>=3000)confLight={on:!!s
   $('dPm').textContent=d.pm==null?'—':(d.pm==='off'?'desligada (bom)':'LIGADA ('+d.pm+')');
   $('dLag').textContent=d.lag!=null?(d.lag+' ms'+(d.lag<150?' (bom)':(d.lag<1000?' (aceitável)':' (lento, rede?)'))):'—';
   $('dErrs').textContent=(d.errs&&d.errs.length)?d.errs.join('\n'):'Nenhum';
-  renderNets(d.nets||[]);
+  renderNets(d.nets||[],d.ssid||'',d.pref||'');
   $('homeNote').textContent=(s.home?'Agora: em modo casa. ':'')+'Quando os dois candeeiros estão na mesma rede WiFi, ficam em modo casa: podes apagar ou acender os dois com um gesto e cada despertar só acende o seu candeeiro.';
   lampFromState();}
 function ago(t){var m=Math.round((Date.now()/1000-t)/60);if(m<1)return 'agora';if(m<60)return 'há '+m+' min';var h=Math.round(m/60);return h<48?'há '+h+' h':'há '+Math.round(h/24)+' dias';}
@@ -1005,7 +1006,15 @@ $('xGn').addEventListener('change',function(){pushExtra({gn_follow:this.checked}
 $('xHome').addEventListener('change',function(){pushExtra({home_auto:this.checked});});
 
 /* ── lamp WiFi networks ── */
-function renderNets(nets){$('netList').innerHTML=nets.map(function(n){return '<div class="editrow"><span style="flex:1">'+esc(n)+'</span><button class="mini del" data-n="'+esc(n)+'" aria-label="Esquecer">✕</button></div>';}).join('')||'<p class="note">Sem informação (o candeeiro ainda não enviou).</p>';}
+function renderNets(nets,cur,pref){$('netList').innerHTML=nets.map(function(n){var isP=n===pref;
+  return '<div class="editrow"><span style="flex:1">'+esc(n)+(n===cur?' <span class="netcur">· ligado</span>':'')+'</span>'+
+    '<button class="mini pref'+(isP?' on':'')+'" data-p="'+esc(n)+'" aria-pressed="'+isP+'">'+(isP?'Preferida':'Preferir')+'</button>'+
+    '<button class="mini del" data-n="'+esc(n)+'" aria-label="Esquecer">✕</button></div>';}).join('')||'<p class="note">Sem informação (o candeeiro ainda não enviou).</p>';}
+$('netList').addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;e.stopPropagation();
+  var n=b.getAttribute('data-p'),on=b.classList.contains('on');
+  if(on){if(cmd({wifi_pref:''},true))toast('Sem rede preferida: usa a de sinal mais forte');return;}
+  if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Mudar?';setTimeout(function(){b.classList.remove('armed');b.textContent='Preferir';},3000);return;}
+  if(cmd({wifi_pref:n},true))toast(n===((STATE.diag||{}).ssid)?'Rede preferida: '+n:'O candeeiro vai reiniciar e ligar-se a '+n);});
 $('netList').addEventListener('click',function(e){var b=e.target.closest('button[data-n]');if(!b)return;if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Esquecer?';setTimeout(function(){b.classList.remove('armed');b.textContent='✕';},3000);return;}
   if(cmd({wifi_del:b.getAttribute('data-n')}))toast('Rede esquecida');});
 $('netAdd').addEventListener('click',function(){var s=$('netS').value.trim();if(!s){toast('Escreve o nome da rede');return;}if(cmd({wifi_add:{s:s,p:$('netP').value}})){toast('Rede guardada no candeeiro');$('netS').value='';$('netP').value='';}});
