@@ -734,7 +734,8 @@ function applyYou(hex){var st=document.documentElement.style;st.setProperty('--y
 function applyIdentity(){var p=IDS[cfg.who||'a'];CFG.me=p.me;CFG.you=p.you;each('.you-name',function(e){e.textContent=p.you;});$('hdrMe').textContent=p.me;$('hdrYou').textContent=p.you;$('apName').textContent=p.me;document.title=p.me+' → '+p.you;applyYou(p.youA);applyAccent(cfg.accent||p.meA);}
 
 /* tabs */
-function showTab(name){if(name==='settings'&&connected)cmd({diag:1},true);each('.tab',function(t){t.classList.toggle('active',t.id==='tab-'+name);});each('.tabbtn',function(b){b.classList.toggle('active',b.getAttribute('data-tab')===name);});
+var diagAsked=0;
+function showTab(name){if(name==='settings'&&connected&&Date.now()-diagAsked>30000){diagAsked=Date.now();cmd({diag:1},true);}each('.tab',function(t){t.classList.toggle('active',t.id==='tab-'+name);});each('.tabbtn',function(b){b.classList.toggle('active',b.getAttribute('data-tab')===name);});
   document.body.classList.toggle('chat-active',name==='chat');if(name==='chat'&&connected)client.publish(base()+'/cmd',JSON.stringify({seen:true}),{qos:0});window.scrollTo(0,0);}
 each('.tabbtn',function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-tab'));});});
 
