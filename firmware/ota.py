@@ -333,6 +333,12 @@ def _wifi(timeout_s=20):
     except Exception:
         pass
     try:
+        with open("wifi_pref.txt") as f:          # the network chosen in the app goes first
+            pref = f.read().strip()
+        nets.sort(key=lambda n: 0 if n[0] == pref else 1)
+    except Exception:
+        pass
+    try:
         w.config(pm=0xa11140)      # WiFi power saving off: faster, steadier downloads
     except Exception:
         pass

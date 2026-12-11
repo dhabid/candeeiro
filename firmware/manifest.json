@@ -1,10 +1,10 @@
 {
- "version": "2026.12.11.2",
+ "version": "2026.12.11.3",
  "files": [
   {
    "p": "lamp.mpy",
-   "sha": "61149d5c639f5de63cc1ca93eee9313ba5b66b2656f3f227efe093d37bf7029f",
-   "n": 49118
+   "sha": "fd0241dd15f0a420c3175d39b91c3ecda4f72f9a2dd9c0d2ff5ddbad161833a6",
+   "n": 49808
   },
   {
    "p": "buttons.mpy",
@@ -13,8 +13,8 @@
   },
   {
    "p": "ota.py",
-   "sha": "be1c8176bbd311746e0d3db782b598b7bd9bcdcce56a74858c31bf01b8a071b9",
-   "n": 13918
+   "sha": "43186b5213e1fdb15d27c6e3e3faf64cdb762253bf43c2a9fab7c4488a76c3fe",
+   "n": 14149
   },
   {
    "p": "wifisetup.py",
